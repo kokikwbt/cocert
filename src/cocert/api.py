@@ -10,7 +10,12 @@ import numpy as np
 from . import _certificate, _facets, _screen
 from ._histogram import minimum_unrecorded_cut
 from .backends import decision, fixed, full, simple
-from .backends.fixed_certificates import rational_lp_candidates, single_optimum
+from .backends.fixed_certificates import (
+    max_tv,
+    rational_lp_candidates,
+    single_optimum,
+    window_totals,
+)
 from .configuration import METHODS, SCREENED_KNOWN_METHODS
 from .queries import fraction_arrays, normalize, numeric_arrays, split_total, threshold
 from .verification import tv, verify
@@ -44,12 +49,16 @@ def _direct_certificate(query, epsilon, total):
     return proof
 
 
-def _known_certificate(query, epsilon, total, *, screened):
+def _known_certificate(query, epsilon, total, *, screened, boundary_mass):
     """Try exact single-scale/feasible certificates, then the fixed-total LP."""
     before, boundary, after = fraction_arrays(query)
     proof = dict(query, total=str(total), epsilon=str(epsilon))
+    totals = [window_totals(a, boundary_mass, c, total) for a, c in zip(before, after)]
     if screened:
-        singles = [single_optimum(a, boundary, c, total) for a, c in zip(before, after)]
+        singles = [
+            single_optimum(a, boundary, c, total, totals=pair)
+            for a, c, pair in zip(before, after, totals, strict=True)
+        ]
         strongest = max(range(len(before)), key=lambda k: singles[k][0])
         if singles[strongest][0] > epsilon:
             value, allocation = singles[strongest]
@@ -62,12 +71,9 @@ def _known_certificate(query, epsilon, total, *, screened):
             )
             return proof, "known_single"
         candidates = [result[1] for result in singles]
-        candidates.append([value * total / sum(boundary) for value in boundary])
+        candidates.append([value * total / boundary_mass for value in boundary])
         for allocation in candidates:
-            if (
-                max(tv(a, boundary, c, allocation) for a, c in zip(before, after))
-                <= epsilon
-            ):
+            if max_tv(before, boundary, after, allocation, totals) <= epsilon:
                 proof.update(
                     kind="feasible", found=False, allocation=list(map(str, allocation))
                 )
@@ -80,7 +86,15 @@ def _known_certificate(query, epsilon, total, *, screened):
             weights=[1.0] + [0.0] * (len(before) - 1),
             subgradients=[[0.0] * len(boundary) for _ in before],
         )
-    candidate = rational_lp_candidates(before, boundary, after, total, solution)
+    candidate = rational_lp_candidates(
+        before,
+        boundary,
+        after,
+        total,
+        solution,
+        totals=totals,
+        boundary_mass=boundary_mass,
+    )
     if candidate["upper"] <= epsilon:
         proof.update(kind="feasible", found=False, allocation=candidate["allocation"])
     elif candidate["lower"] > epsilon:
@@ -179,7 +193,11 @@ class Engine:
                 stage = "direct"
             elif total is not None:
                 proof, stage = _known_certificate(
-                    query, epsilon, total, screened=method in SCREENED_KNOWN_METHODS
+                    query,
+                    epsilon,
+                    total,
+                    screened=method in SCREENED_KNOWN_METHODS,
+                    boundary_mass=boundary_mass,
                 )
                 proof["stage"] = stage
                 verify(proof, query, total=total, epsilon=epsilon)

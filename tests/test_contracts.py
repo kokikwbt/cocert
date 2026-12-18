@@ -82,6 +82,46 @@ def test_exact_input_threshold_and_condition_binding():
     assert engine.query(dict(q, total=0, fine=[0] * 3))["proof"] == p
 
 
+@pytest.mark.parametrize(
+    "boundary,total,epsilon,stage,kind,allocation",
+    [
+        ([1, 1], 0, "1/10", "known_single", "single", ["0", "0"]),
+        ([1, 1], 2, "1/10", "known_single", "single", ["1", "1"]),
+        ([2, 2], 2, "1/3", "known_feasible", "feasible", ["1", "1"]),
+        ([1, 1], 1, "1/3", "known_solver", "feasible", ["1/3", "2/3"]),
+        ([1, 1], 1, "1/10", "known_solver", "support", None),
+        (["1/3", "1/5"], "1/3", "1/10", "known_single", "single", ["2/15", "1/5"]),
+    ],
+)
+def test_fixed_totals_are_reused(
+    monkeypatch, boundary, total, epsilon, stage, kind, allocation
+):
+    from cocert import api
+    from cocert.backends import fixed_certificates
+
+    q = dict(A=[[1, 0], [1, 2]], B=boundary, C=[[0, 1], [2, 1]])
+    a, b, c = api.fraction_arrays(q)
+    # Count only the solver's input histograms. The independent checker
+    # must still reconstruct and validate its own denominators.
+    calls = {id(row): 0 for row in [*a, b, *c]}
+
+    def counted_sum(values):
+        if id(values) in calls:
+            calls[id(values)] += 1
+        return sum(values)
+
+    monkeypatch.setattr(api, "fraction_arrays", lambda _: (a, b, c))
+    for module in (api, fixed_certificates):
+        monkeypatch.setattr(module, "sum", counted_sum, raising=False)
+    result = Engine().query(q, epsilon, total=total)
+    proof = result["proof"]
+    assert result["stage"] == stage
+    assert proof["kind"] == kind and proof.get("allocation") == allocation
+    assert verify(proof, q, total=total, epsilon=epsilon) == (kind != "feasible")
+    assert all(calls[id(row)] == 1 for row in a + c)
+    assert calls[id(b)] == 0  # Engine.query already computed the boundary mass.
+
+
 def test_tampered_witness_is_rejected():
     p = Engine().query(TOY[0])["proof"]
     if p["kind"] == "support":

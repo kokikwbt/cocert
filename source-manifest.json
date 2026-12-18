@@ -71,7 +71,7 @@
     },
     {
       "file": "src/cocert/api.py",
-      "sha256": "35a663ed99a6a69a143cd299e3c8bb6ceee0c4ab3bffb92a7a3ff86c870fb8b9"
+      "sha256": "4b4d50ba00a21007d63d9342f30882c633fe43637bf304787b70337489a99ca1"
     },
     {
       "file": "src/cocert/archive.py",
@@ -95,7 +95,7 @@
     },
     {
       "file": "src/cocert/backends/fixed_certificates.py",
-      "sha256": "7de16a73160811db5b58242e616b5b71104248d5232ada621a0d4292120353f6"
+      "sha256": "8e1f63a1a6993325873bb9a0b784c0c356e3bdba36b238bd9365e5f5167b9004"
     },
     {
       "file": "src/cocert/backends/full.py",
@@ -239,7 +239,7 @@
     },
     {
       "file": "tests/test_contracts.py",
-      "sha256": "ff01b33b02bbee3e4424a1d4421c03b628618aa1a0ae34494fe34b9d0c7812ca"
+      "sha256": "5f9c1c4723e2fe8137609f69f3fb36025454646cba795ee1d01dc4c4a1f01995"
     },
     {
       "file": "tests/test_integer_certificates.py",
