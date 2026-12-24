@@ -144,9 +144,10 @@ def solve(before, boundary, after, epsilon=0.1, *, stop_on_decision=False):
     x = np.clip(np.asarray(result.x[:M]), 0, B)
     s = x.sum()
     left = ac + s
-    right = cc + bc - s
+    remainder = B - x
+    right = cc + remainder.sum()
     residual = T * (
-        0.5 * np.abs((A + x) * right[:, None] - (C + B - x) * left[:, None]).sum(1)
+        0.5 * np.abs((A + x) * right[:, None] - (C + remainder) * left[:, None]).sum(1)
         - epsilon * left * right
     )
     z = np.asarray(result.z)

@@ -106,9 +106,11 @@ def fixed_lower(query,total,epsilon,result,denominator=10**6):
 
 def solve_fixed(query,total,epsilon=0,time_limit=1.):
     matrix,rhs,eq,s,bounds,obj,scale=fixed_model(query,total,epsilon)
+    options = {'primal_feasibility_tolerance': 1e-9, 'dual_feasibility_tolerance': 1e-9}
+    if time_limit is not None:
+        options['time_limit'] = time_limit
     result=linprog(obj,A_ub=matrix,b_ub=rhs,A_eq=eq,b_eq=[s],bounds=bounds,
-                   method='highs',options={'time_limit':time_limit,
-                   'primal_feasibility_tolerance':1e-9,'dual_feasibility_tolerance':1e-9})
+                   method='highs',options=options)
     if not result.success:
         return {'status':'undecided','solver_status':result.message}
     x=recover_allocation(query,result.x[:len(query['B'])]*scale,total)

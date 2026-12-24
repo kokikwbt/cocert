@@ -8,7 +8,7 @@ def simple_two_sided(before, boundary, after, epsilon, minimum_solver, conic_sol
 
     def feasible(x):
         p = A + x
-        q = C + B - x
+        q = C + (B - x)
         return bool(
             (
                 0.5

@@ -7,12 +7,13 @@ from scipy import sparse
 from scipy.optimize import linprog
 from .backends.full import threshold_residual
 from .backends.fixed_certificates import repair, single_optimum
-from ._split import minimum_exact
+from ._split import minimum_exact, minimizing_total
 from .verify_window_thresholds import verify
 from .queries import (
     calibration_inputs,
     fraction_arrays,
     normalize,
+    numeric_arrays,
     rounded_threshold,
     split_total,
     thresholds,
@@ -43,10 +44,12 @@ def calibrated(q, effect="0", alpha="1/20", total=None, denominator=1000000):
 
 def known_candidate(A, B, C, s, es):
     scale = B.sum()
-    A, B, C, s = A / scale, B / scale, C / scale, float(s) / scale
+    s = min(float(s), scale)  # Only the LP proposal uses the rounded capacity.
+    remaining = (scale - s) / scale
+    A, B, C, s = A / scale, B / scale, C / scale, s / scale
     K, M = A.shape
     N = K * M
-    L, R = A.sum(1) + s, C.sum(1) + B.sum() - s
+    L, R = A.sum(1) + s, C.sum(1) + remaining
     constant = A / L[:, None] - (C + B) / R[:, None]
     coef = 1 / L + 1 / R
     kk = np.repeat(np.arange(K), M)
@@ -148,18 +151,7 @@ def support(A, B, C, es, total, r, den):
             remaining -= amount
             bound += amount * grad[j]
     else:
-        mass = cost = F(0)
-        best = None
-        s = F(0)
-        for j in sorted(range(len(B)), key=lambda j: grad[j]):
-            end = mass + B[j]
-            candidate = max(mass, min(end, -grad[j] / (2 * Q))) if Q else mass
-            value = Q * candidate**2 + cost + grad[j] * (candidate - mass)
-            if best is None or value < best:
-                best = value
-                s = candidate
-            cost += grad[j] * B[j]
-            mass = end
+        s = minimizing_total(B, grad, Q)
         bound = (
             constant
             - Q * s * s
@@ -218,14 +210,15 @@ def decide(q, epsilon, total=None, singles=None):
         a = feasible(x)
         if a:
             return a
-    aa, bb, cc = [np.array(v, float) for v in [A, B, C]]
     try:
-        r = (
-            threshold_residual(aa, bb, cc, epsilon=np.array(es, float))
-            if total is None
-            else known_candidate(aa, bb, cc, total, np.array(es, float))
-        )
-    except RuntimeError as err:
+        with np.errstate(all="raise"):
+            aa, bb, cc = numeric_arrays(q)
+            r = (
+                threshold_residual(aa, bb, cc, epsilon=np.array(es, float))
+                if total is None
+                else known_candidate(aa, bb, cc, total, np.array(es, float))
+            )
+    except (ArithmeticError, RuntimeError) as err:
         return dict(status="undecided", separate=False, proof=None, stage=str(err))
     for den in [10**6, 10**9, 10**12, 10**16]:
         x = [

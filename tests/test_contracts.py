@@ -134,6 +134,8 @@ def test_tampered_witness_is_rejected():
 
 @pytest.mark.skipif(not hasattr(sys, "set_int_max_str_digits"), reason="Integer encoding limit unavailable")
 def test_large_support_is_recovered_with_a_common_denominator(monkeypatch):
+    from cocert import _certificate
+
     bins = 256
     query = dict(query_id="large-support", A=[[10] * (bins // 2) + [0] * (bins // 2)],
                  B=[1] * bins, C=[[0] * (bins // 2) + [10] * (bins // 2)])
@@ -142,14 +144,55 @@ def test_large_support_is_recovered_with_a_common_denominator(monkeypatch):
     proposal = dict(kind="support", found=True, stage="solver", weights=[1], subgradients=[support])
     engine = Engine()
     monkeypatch.setattr(engine, "propose", lambda *args: proposal)
+    searches = []
+    original = _certificate.minimizing_total
+
+    def track(boundary, gradient, curvature):
+        searches.append(max(v.denominator.bit_length() for v in gradient))
+        return original(boundary, gradient, curvature)
+
+    monkeypatch.setattr(_certificate, "minimizing_total", track)
     previous_limit = sys.get_int_max_str_digits()
     try:
         sys.set_int_max_str_digits(640)
         result = engine.query(query)
         assert result["proof"]["compact_support"]
+        assert len(searches) == 1 and searches[0] < 128
         assert verify(result["proof"], query, epsilon="1/10")
     finally:
         sys.set_int_max_str_digits(previous_limit)
+
+
+def test_denominator_guard_counts_only_active_distinct_factors(monkeypatch):
+    from cocert import _certificate
+
+    rng = random.Random(2811)
+    row = [F(rng.random()).limit_denominator(10**9) for _ in range(256)]
+    shared = [F(1, 3)] * len(row)
+    monkeypatch.setattr(sys, "get_int_max_str_digits", lambda: 640)
+    assert not _certificate._prefer_compact([1, 0], [shared, row])
+    assert _certificate._prefer_compact([0, 1], [shared, row])
+    monkeypatch.setattr(sys, "get_int_max_str_digits", lambda: 0)
+    assert not _certificate._prefer_compact([1], [row])
+
+
+def test_compact_rounding_loses_margin_then_original_proof_succeeds(monkeypatch):
+    from cocert import _certificate
+
+    q = dict(query_id="narrow", A=[[10, 0]], B=[1, 1], C=[[0, 10]])
+    # The exact 1/3 slope has a positive margin. Rounding to 44 bits loses it.
+    proposal = dict(kind="support", found=True, stage="solver", weights=[1],
+                    subgradients=[[1 / 3, -1 / 3]])
+    epsilon = F(3, 11) - F(1, 10**15)
+    monkeypatch.setattr(_certificate, "_prefer_compact", lambda *_: True)
+    monkeypatch.setattr(_certificate.full, "threshold_residual",
+                        lambda *a, **kw: pytest.fail("unexpected solve"))
+    with pytest.raises(AssertionError):
+        _certificate.certificate(q, epsilon, candidate=proposal, _compact=True, _probe=True)
+    proof = _certificate.certificate(q, epsilon, candidate=proposal)
+    assert "compact_support" not in proof
+    assert F(proof["bound"]) == F(1, 4 * 10**15)
+    assert verify(proof, q, epsilon=epsilon)
 
 
 def test_replay_requires_complete_unique_results():
@@ -268,3 +311,92 @@ def test_retained_archive_subtraction(tmp_path):
         archive,
     )
     assert q["A"] == [["2", "3"]] and q["B"] == ["3", "4"] and q["C"] == [["4", "5"]]
+
+
+@pytest.mark.parametrize("offset", [-1, 0, 1])
+def test_known_screen_preserves_strict_threshold_and_first_tie(offset):
+    q = dict(A=[[1, 0], [1, 0]], B=[1, 1], C=[[0, 1], [0, 1]])
+    eps = F(4, 15) + F(offset, 10**20)
+    result = Engine().query(q, eps, total=F(1, 2))
+    assert result["status"] == ("positive" if offset < 0 else "negative")
+    proof = result["proof"]
+    assert proof["allocation"] == ["0", "1/2"]
+    if offset < 0:
+        assert proof["scale_index"] == 0
+    assert verify(proof, q, total="1/2", epsilon=eps) == (offset < 0)
+
+
+def test_known_screen_separates_candidates_rounded_to_the_same_float():
+    q = dict(A=[[1, 0], [1 + F(1, 10**20), 0]], B=[1, 1], C=[[0, 1], [0, 1]])
+    for eps in (F(4, 15), F(1, 10)):
+        proof = Engine().query(q, eps, total=F(1, 2))["proof"]
+        assert proof["scale_index"] == 1
+        assert verify(proof, q, total="1/2", epsilon=eps)
+
+
+def test_known_screen_retries_invalid_numerical_proposals(monkeypatch):
+    from cocert import api
+
+    q = dict(A=[[1, 0], [1, 2]], B=[1, 1], C=[[0, 1], [2, 1]])
+    expected = Engine().query(q, "1/10", total=1)
+    assert expected["stage"] == "known_solver"
+    for hint in [("feasible", 0), ("single", [0])]:
+        monkeypatch.setattr(api, "_known_proposal", lambda *args: hint)
+        actual = Engine().query(q, "1/10", total=1)
+        assert actual["proof"] == expected["proof"]
+        assert actual["status"] == expected["status"]
+
+
+def test_known_screen_falls_back_when_counts_exceed_float_range():
+    q = dict(A=[[10**400, 0]], B=[1, 1], C=[[0, 10**400]])
+    result = Engine().query(q, "1/10", total=1)
+    assert result["stage"] == "known_single"
+    assert verify(result["proof"], q, total=1, epsilon="1/10")
+
+
+def test_known_screen_recovers_only_the_selected_exact_optimum(monkeypatch):
+    from cocert import api
+
+    original = api.single_optimum
+    calls = []
+
+    def counted(*args, **kwargs):
+        calls.append(args)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(api, "single_optimum", counted)
+    q = dict(A=[[5, 5]] * 9, B=[2, 2], C=[[5, 5]] * 9)
+    result = Engine().query(q, "1/10", total=2)
+    assert len(calls) == 1
+    assert result["stage"] == "known_feasible"
+    assert verify(result["proof"], q, total=2, epsilon="1/10") is False
+
+
+@pytest.mark.parametrize(
+    "total,allocation", [(1, ["0", "6/11", "5/11"]), (2, ["5/11", "1", "6/11"])]
+)
+def test_known_screen_repairs_both_signs_in_bin_order(total, allocation):
+    q = dict(A=[[4, 0, 0]], B=[1, 1, 1], C=[[0, 4, 0]])
+    result = Engine().query(q, "7/10", total=total)
+    assert result["stage"] == "known_feasible"
+    assert result["proof"]["allocation"] == allocation
+    assert verify(result["proof"], q, total=total, epsilon="7/10") is False
+
+
+def test_unknown_total_and_full_lp_bypass_known_screen(monkeypatch):
+    from cocert import api
+
+    def unexpected_screen(*args):
+        pytest.fail("Unexpected numerical screening")
+
+    def unavailable(*args):
+        calls.append(True)
+        raise RuntimeError("solver unavailable")
+
+    calls = []
+    monkeypatch.setattr(api, "_known_proposal", unexpected_screen)
+    monkeypatch.setattr(api.fixed, "minimum_shared_tv", unavailable)
+    q = dict(A=[[5, 5]], B=[2, 2], C=[[5, 5]])
+    assert Engine().query(q)["status"] == "negative"
+    assert Engine().query(q, total=2, method="full")["status"] == "undecided"
+    assert len(calls) == 1

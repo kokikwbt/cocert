@@ -48,7 +48,7 @@ def threshold_residual(
 
     def residual(x):
         left = ac + x.sum()
-        right = C.sum(1) + B.sum() - x.sum()
+        right = C.sum(1) + (B - x).sum()
         nn = D + W[:, None] * x - x.sum() * P
         return T * (0.5 * abs(nn).sum(1) - epsilon * left * right), nn
 

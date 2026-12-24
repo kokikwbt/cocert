@@ -282,3 +282,162 @@ def test_convex_and_facet_dimensions_match_the_paper():
     F_count = facets["facets"]
     assert facets["constraints"] == 2 * 2 + F_count + 4
     assert facets["nnz"] <= F_count * (2 + 3) + 3 * 2 + 4
+
+
+@pytest.mark.parametrize(
+    "n,left,right,epsilon,expected",
+    [
+        (2**55, [2**55, 0], [2, 1], "1/10", [2**55, 2**55]),
+        (2**53, [1, 0], [0, 1], "0", [0, 1]),
+    ],
+)
+def test_extreme_counts_preserve_exact_compatible_split(n, left, right, epsilon, expected):
+    import numpy as np
+    from cocert import query, verify
+    from cocert._histogram import minimum_unrecorded_cut
+
+    q = dict(A=[left], B=[n, n], C=[right])
+    assert tvs(q, expected) == [0]
+    with np.errstate(all="raise"):
+        sharp = minimum_unrecorded_cut(left, q["B"], right)
+        assert sharp["value"] == 0 and list(sharp["allocation"]) == expected
+        for total in (None, sum(expected)):
+            result = query(q, epsilon, total=total)
+            assert result["status"] == "negative"
+            proof = result["proof"]
+            assert verify(proof, q, epsilon=epsilon, total=total) is False
+            assert tvs(q, list(map(F, proof["allocation"]))) == [0]
+
+
+def test_full_split_survives_rounding_in_the_normalized_sum():
+    from cocert._histogram import SplitHistogram, minimum_tv
+
+    n = 2**55
+    boundary = [n, 2 * n, 3 * n]
+    # sum([0.1, 0.2, 0.3]) and 6 / 10 differ in binary floating point.
+    problem = SplitHistogram([4 * n, 0, 0], boundary, [5, 2, 3], sum(boundary))
+    result = minimum_tv(problem)
+    assert result["value"] == pytest.approx(0, abs=1e-15)
+    assert list(result["allocation"]) == boundary
+
+
+@pytest.mark.parametrize("n", [10**400, F(1, 10**400)])
+def test_exact_recovery_outside_floating_point_range(n):
+    from cocert import query, verify
+
+    q = dict(A=[[n, 0]], B=[n, n], C=[[0, n]])
+    result = query(q, "0")
+    assert result["status"] == "negative"
+    assert verify(result["proof"], q, epsilon="0") is False
+
+
+def test_finite_counts_with_overflowing_pooled_mass():
+    from cocert import query, verify
+
+    n = 10**308
+    q = dict(A=[[n, 0]], B=[n, 0], C=[[n, 0]])
+    result = query(q, 0)
+    assert result["status"] == "negative"
+    assert verify(result["proof"], q, epsilon=0) is False
+
+
+def test_rounded_capacity_does_not_invalidate_the_exact_total():
+    from cocert import query, verify
+    from cocert.queries import numeric_arrays
+
+    n = 2**53
+    q = dict(A=[[n, n, n]], B=[n, 1, 1], C=[[n, n, n]])
+    assert numeric_arrays(dict(q, B=[0, 0, 0]))[1].sum() == 0
+    assert numeric_arrays(q)[1].sum() < n + 2
+    result = query(q, 0, method="full", total=n + 2)
+    assert result["status"] == "positive"
+    assert verify(result["proof"], q, epsilon=0, total=n + 2)
+    with pytest.raises(ValueError, match="outside boundary mass"):
+        query(q, 0, method="full", total=n + 3)
+
+
+def test_extreme_count_screen_keeps_shared_midpoint():
+    from cocert import query, verify
+
+    n = 2**53
+    q = dict(A=[[1, 0], [n, 0]], B=[n, n], C=[[0, 1], [n, 1]])
+    result = query(q, "1/10")
+    assert result["status"] == "negative"
+    assert verify(result["proof"], q, epsilon="1/10") is False
+    assert list(map(F, result["proof"]["allocation"])) == [n // 2, n // 2]
+
+
+def test_unbalanced_extra_pair_does_not_hide_a_shared_certificate():
+    from cocert import query, verify
+
+    q = dict(A=SHARING["A"] + [[2, 2]], B=[1, 1], C=SHARING["C"] + [[2**54, 2**54]])
+    result = query(q, "1/10")
+    assert result["status"] == "positive"
+    assert verify(result["proof"], q, epsilon="1/10")
+
+
+def test_small_positive_tv_survives_extreme_counts():
+    from cocert import query, verify
+
+    n = 2**55
+    q = dict(A=[[n, 0]], B=[n, 0], C=[[0, 1]])
+    result = query(q, 0)
+    assert result["status"] == "positive"
+    assert F(result["proof"]["value"]) == F(1, n + 1)
+    assert verify(result["proof"], q, epsilon=0)
+    assert query(q, F(1, n + 1))["status"] == "negative"
+
+
+def test_numerical_failure_does_not_weaken_input_or_proof_checks():
+    from cocert import query
+
+    n = 2**55
+    q = dict(A=[[n, 0], [n, 0]], B=[n, n], C=[[2, 1], [1, 1]])
+    # Each pair allows zero TV, but its witness fails on the other pair.
+    result = query(q, 0)
+    assert result["status"] == "undecided" and result["proof"] is None
+    assert decide(q, [0, 0])["status"] == "undecided"
+    with pytest.raises(ValueError, match="positive cores"):
+        query(dict(q, C=[[0, 0], [1, 1]]), 0)
+    with pytest.raises(ValueError, match="outside boundary mass"):
+        query(q, 0, total=2 * n + 1)
+
+
+def test_zero_curvature_uses_last_endpoint_in_both_certificate_paths():
+    from cocert import verify
+    from cocert._certificate import certificate
+    from cocert.queries import fraction_arrays
+    from cocert.window_thresholds import support
+
+    q = dict(A=[[0, 2], [8, 2]], B=[1, 1], C=[[2, 2], [6, 6]], query_id=0)
+    candidate = dict(
+        kind="support",
+        found=True,
+        stage="test",
+        weights=[0.25, 0.75],
+        subgradients=[[-1, 1], [1, -1]],
+    )
+    scalar = certificate(q, F(0), candidate=candidate)
+    vector = support(*fraction_arrays(q), [F(0)] * 2, None, candidate, 10**9)
+    vector.update(epsilon=["0", "0"], total=None)
+    assert verify(scalar, q, epsilon=0)
+    assert verify_windows(q, vector, epsilon=[0, 0])
+    for proof in (scalar, vector):
+        assert F(proof["tangent_total"]) == 2
+        assert F(proof["bound"]) == F(1, 16)
+
+
+@pytest.mark.parametrize(
+    "slopes,curvature,expected",
+    [
+        ([1, 0, -1], 0, 3),  # Smallest minimizer of a flat segment.
+        ([1, 2, 3], 0, 0),
+        ([-1, -3, 1], 1, F(3, 2)),  # Inside the second bin, filled first.
+        ([-1, -5, 1], 1, 2),  # Derivative jumps across zero.
+        ([-13, -15, -14], 1, 6),
+    ],
+)
+def test_tangent_minimum_across_sorted_bins(slopes, curvature, expected):
+    from cocert._split import minimizing_total
+
+    assert minimizing_total([1, 2, 3], slopes, F(curvature)) == expected

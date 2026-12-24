@@ -9,6 +9,7 @@ import time
 import numpy as np
 from . import _certificate, _facets, _screen
 from ._histogram import minimum_unrecorded_cut
+from ._split import minimum_exact
 from .backends import decision, fixed, full, simple
 from .backends.fixed_certificates import (
     max_tv,
@@ -49,36 +50,136 @@ def _direct_certificate(query, epsilon, total):
     return proof
 
 
-def _known_certificate(query, epsilon, total, *, screened, boundary_mass):
-    """Try exact single-scale/feasible certificates, then the fixed-total LP."""
+def _exact_screen(query, epsilon):
+    """Recover a proof from the original counts when floats lose a core."""
     before, boundary, after = fraction_arrays(query)
-    proof = dict(query, total=str(total), epsilon=str(epsilon))
-    totals = [window_totals(a, boundary_mass, c, total) for a, c in zip(before, after)]
-    if screened:
-        singles = [
-            single_optimum(a, boundary, c, total, totals=pair)
-            for a, c, pair in zip(before, after, totals, strict=True)
-        ]
-        strongest = max(range(len(before)), key=lambda k: singles[k][0])
-        if singles[strongest][0] > epsilon:
-            value, allocation = singles[strongest]
+    proof = dict(query, epsilon=str(epsilon), stage="exact_screen")
+
+    def feasible(x):
+        if any(tv(u, boundary, v, x) > epsilon for u, v in zip(before, after)):
+            return False
+        proof.update(kind="feasible", found=False, allocation=list(map(str, x)))
+        verify(proof, query, epsilon=epsilon)
+        return True
+
+    # Preserve shared proportional witnesses when each pair has a different
+    # optimum. All comparisons here use the input fractions, including ties.
+    for f in (Fraction(1, 2), 0, Fraction(1, 4), Fraction(3, 4), 1):
+        if feasible([b * f for b in boundary]):
+            return proof
+    for k, (a, c) in enumerate(zip(before, after)):
+        single = minimum_exact(a, boundary, c)
+        if single["value"] > epsilon:
             proof.update(
                 kind="single",
                 found=True,
-                scale_index=strongest,
-                value=str(value),
-                allocation=list(map(str, allocation)),
+                scale_index=k,
+                value=str(single["value"]),
+                allocation=list(map(str, single["allocation"])),
+            )
+            verify(proof, query, epsilon=epsilon)
+            return proof
+        if feasible(single["allocation"]):
+            return proof
+    raise ArithmeticError("No common split or single-pair proof in exact screening")
+
+
+def _known_proposal(before, boundary, after, total, boundary_mass, totals, epsilon):
+    """Propose an index only. Reconstruct its allocation from the original counts."""
+    with np.errstate(all="raise"):
+        a, b, c = (np.asarray(v, dtype=float) for v in (before, boundary, after))
+        left, right = np.asarray(totals, dtype=float).T
+        mass, s, eps = float(boundary_mass), float(total), float(epsilon)
+        if not (mass > 0 and left.min() > 0 and right.min() > 0):
+            return None
+        width = left + right
+        # Near an ill-conditioned comparison, use the exact screen in its
+        # original order. This margin never decides whether a proof is valid.
+        ratio = width.max() / min(left.min(), right.min())
+        tol = max(1e-10, 64 * np.finfo(float).eps * (len(b) + 1) ** 2 * ratio)
+        if not np.isfinite(tol) or tol > 1e-5:
+            return None
+        theta = (left / width)[:, None] * (a + b + c) - a
+        clipped = np.clip(theta, 0, b)
+        gap = s - clipped.sum(axis=1)
+        factor = 0.5 * (1 / left + 1 / right)
+        # The box projection and the correction to the supplied sum give
+        # the same minimum as single_optimum, without constructing every x.
+        minima = factor * (np.abs(theta - clipped).sum(axis=1) + np.abs(gap))
+        best = minima.max()
+        if best > eps + tol:
+            # Re-evaluate close contenders exactly, preserving first-index ties.
+            return "single", np.flatnonzero(minima >= best - 2 * tol).tolist()
+        if best >= eps - tol:
+            return None
+
+        # Match repair's increasing bin order. Test one allocation against
+        # all pairs at a time so memory stays linear in the input size.
+        room = np.where(gap[:, None] >= 0, b - clipped, clipped)
+        prior = np.cumsum(room, axis=1) - room
+        step = np.clip(np.abs(gap[:, None]) - prior, 0, room)
+        allocations = clipped + np.sign(gap[:, None]) * step
+        for k in range(len(a) + 1):
+            x = allocations[k] if k < len(a) else b * (s / mass)
+            worst = (factor * np.abs(theta - x).sum(axis=1)).max()
+            if worst < eps - tol:
+                return "feasible", k
+            if worst <= eps + tol:
+                return None
+        return "lp", None
+
+
+def _known_certificate(query, epsilon, total, *, screened, boundary_mass, exact=False):
+    """Use numerical screening only to select a proof to recover and verify."""
+    before, boundary, after = fraction_arrays(query)
+    proof = dict(query, total=str(total), epsilon=str(epsilon))
+    totals = [window_totals(a, boundary_mass, c, total) for a, c in zip(before, after)]
+
+    def optimum(k):
+        return single_optimum(before[k], boundary, after[k], total, totals=totals[k])
+
+    proposal = None
+    if screened and not exact:
+        try:
+            proposal = _known_proposal(
+                before, boundary, after, total, boundary_mass, totals, epsilon
+            )
+        except (FloatingPointError, OverflowError):
+            # Exact counts may be outside the range of a floating-point array.
+            pass
+    if screened and (proposal is None or proposal[0] == "single"):
+        indices = range(len(before)) if proposal is None else proposal[1]
+        singles = [(k, *optimum(k)) for k in indices]
+        strongest, value, allocation = max(singles, key=lambda item: item[1])
+        if value > epsilon:
+            proof.update(
+                kind="single", found=True, scale_index=strongest,
+                value=str(value), allocation=list(map(str, allocation)),
             )
             return proof, "known_single"
-        candidates = [result[1] for result in singles]
-        candidates.append([value * total / boundary_mass for value in boundary])
+        if proposal is not None:
+            raise ArithmeticError("Numerical single-pair bound did not certify change")
+        # Exact fallback retains the original candidate order, including ties.
+        candidates = [x for _, _, x in singles]
+        candidates.append([v * total / boundary_mass for v in boundary])
         for allocation in candidates:
             if max_tv(before, boundary, after, allocation, totals) <= epsilon:
-                proof.update(
-                    kind="feasible", found=False, allocation=list(map(str, allocation))
-                )
+                proof.update(kind="feasible", found=False, allocation=list(map(str, allocation)))
                 return proof, "known_feasible"
-    solution = fixed.minimum_shared_tv(*numeric_arrays(query), float(total))
+    elif proposal is not None and proposal[0] == "feasible":
+        k = proposal[1]
+        allocation = (
+            optimum(k)[1] if k < len(before)
+            else [v * total / boundary_mass for v in boundary]
+        )
+        proof.update(kind="feasible", found=False, allocation=list(map(str, allocation)))
+        return proof, "known_feasible"
+    with np.errstate(all="raise"):
+        arrays = numeric_arrays(query)
+        # The exact total was validated before conversion. Its rounded value
+        # can exceed the sum of the rounded bins. Only clip the LP proposal.
+        numeric_total = min(float(total), arrays[1].sum())
+        solution = fixed.minimum_shared_tv(*arrays, numeric_total)
     # At a zero optimum the objective can carry the whole dual weight.
     if sum(solution["weights"]) == 0:
         solution = dict(
@@ -192,20 +293,38 @@ class Engine:
                 verify(proof, query, total=total, epsilon=epsilon)
                 stage = "direct"
             elif total is not None:
-                proof, stage = _known_certificate(
-                    query,
-                    epsilon,
-                    total,
-                    screened=method in SCREENED_KNOWN_METHODS,
-                    boundary_mass=boundary_mass,
-                )
-                proof["stage"] = stage
-                verify(proof, query, total=total, epsilon=epsilon)
+                screened = method in SCREENED_KNOWN_METHODS
+                # A bad numerical proposal must not turn an exact answer into
+                # an undecided one. Solver-only controls never use the screen.
+                for exact in (False, True):
+                    try:
+                        proof, stage = _known_certificate(
+                            query, epsilon, total, screened=screened,
+                            boundary_mass=boundary_mass, exact=exact,
+                        )
+                        proof["stage"] = stage
+                        verify(proof, query, total=total, epsilon=epsilon)
+                        break
+                    except (AssertionError, ArithmeticError, RuntimeError):
+                        if exact or not screened:
+                            raise
             else:
-                candidate = self.propose(*numeric_arrays(query), float(epsilon), method)
-                proposal_seconds = time.perf_counter() - started
-                stage = candidate["stage"]
-                proof = _certificate.certificate(query, epsilon, candidate=candidate)
+                try:
+                    with np.errstate(all="raise"):
+                        candidate = self.propose(
+                            *numeric_arrays(query), float(epsilon), method
+                        )
+                except (FloatingPointError, OverflowError):
+                    # Solver-only controls must not gain an extra screening step.
+                    if method not in SCREENED_KNOWN_METHODS:
+                        raise
+                    stage = "exact_screen"
+                    proposal_seconds = time.perf_counter() - started
+                    proof = _exact_screen(query, epsilon)
+                else:
+                    proposal_seconds = time.perf_counter() - started
+                    stage = candidate["stage"]
+                    proof = _certificate.certificate(query, epsilon, candidate=candidate)
             status = "positive" if proof["found"] else "negative"
             error = None
         except (AssertionError, ArithmeticError, RuntimeError) as failure:

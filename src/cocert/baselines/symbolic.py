@@ -84,8 +84,9 @@ def decide(q, epsilon, total=None, timeout_ms=1000, seed=20261020, domain="real"
             terms.append(u)
         solver.add(z3.Sum(terms) <= number(2 * eps[k]) * left_total * right_total)
     construction = time.perf_counter() - start
-    remaining = max(1, int(timeout_ms - 1000 * construction))
-    solver.set(timeout=remaining)
+    if timeout_ms is not None:
+        remaining = max(1, int(timeout_ms - 1000 * construction))
+        solver.set(timeout=remaining)
     mark = time.perf_counter()
     status = solver.check()
     solve = time.perf_counter() - mark

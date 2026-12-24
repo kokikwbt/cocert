@@ -51,7 +51,7 @@ def threshold(
 
     def residual(x):
         p = a + x
-        q = c + b - x
+        q = c + (b - x)
         return (
             0.5 * abs(p / p.sum(1, keepdims=True) - q / q.sum(1, keepdims=True)).sum(1)
             - epsilon
@@ -150,6 +150,10 @@ def threshold(
                     seconds=time.perf_counter() - started,
                     solver_called=False,
                 )
+    # Retain all the preceding shared witnesses before switching to exact
+    # screening if a normalized endpoint can round to zero or one.
+    if np.any(np.minimum(ac, c.sum(1)) <= np.finfo(float).eps * W):
+        raise FloatingPointError("Insufficient precision for normalized endpoints")
     # Send unresolved queries to the selected solver.
     if solver == "socp":
         if conic_candidate is None:

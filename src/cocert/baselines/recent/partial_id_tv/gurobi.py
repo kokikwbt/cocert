@@ -40,7 +40,7 @@ class ConditionalLP:
                 self.model.chgCoeff(self.rows[row],self.cols[j],value)
                 self.model.chgCoeff(self.rows[self.n+row],self.cols[j],-value)
         self.constraints.RHS=rhs;self.equality.RHS=[s]
-        self.model.Params.TimeLimit=max(.001,time_limit)
+        self.model.Params.TimeLimit = gp.GRB.INFINITY if time_limit is None else max(.001, time_limit)
         self.model.optimize();numeric=time.perf_counter()-started
         if self.model.Status!=gp.GRB.OPTIMAL:
             return {'status':'undecided','numeric_seconds':numeric,'verification_seconds':0.}

@@ -4,6 +4,8 @@
 
 Each JSONL line contains `query_id`, optional `dataset`, and arrays `A`, `B`, `C`. `A` and `C` have shape K by M; `B` has M entries. A and C are the retained left and right cores at each window. B is the shared boundary histogram. A candidate allocation x must satisfy 0 <= x <= B, and the two completed histograms are A[k]+x and C[k]+B-x for every k. The same x is used for all windows.
 
+When constructing counts from timestamps, use the same convention for every snapshot and any separate counter. In the paper, H(t) counts readings strictly before t. The left window ends just before the cut, and readings at the cut enter the right window. A supplied split total counts readings from the preceding checkpoint up to, but excluding, the cut.
+
 Counts are nonnegative, and every core has positive total mass. Integers and rational strings such as `"1/4"` are accepted. JSON float inputs retain their binary floating-point values when converted to exact fractions. Export rational strings when decimal or binary interpretation matters. All windows must use the same bin definitions. Positive decisions mean the minimum over admissible x of the maximum window TV is strictly greater than epsilon. A negative proof provides one common completion with every TV at most epsilon. This does not assert that the fine stream did not change.
 
 The `(dataset, query_id)` pair must be unique within an input file. Fine reference allocations, labels, and implicit `total` fields in a query are discarded by the solver API. Gzip files ending in `.gz` are accepted.

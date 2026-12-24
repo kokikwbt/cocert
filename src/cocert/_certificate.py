@@ -1,16 +1,47 @@
 """Recover and verify exact rational allocation and support certificates."""
 
 from fractions import Fraction as F
+from math import lcm, log2
+import sys
+
 import numpy as np
 from ._screen import threshold
-from ._split import minimum_exact
+from ._split import minimum_exact, minimizing_total
 from .verification import verify
 from .backends import full
 
 
+_DENOMINATOR_LIMIT = 10**9
+
+
+def _prefer_compact(weights, alpha):
+    """Estimate denominator growth before expanding and sorting the slopes.
+
+    Only rows with positive weight contribute. Cancellation can make the final
+    bound smaller, so this estimate only orders two independently checked proofs.
+    """
+    digits = sys.get_int_max_str_digits()
+    if not digits:
+        return False
+    bits = int(digits * log2(10))
+    # Each slope was approximated with a bounded denominator. Small problems
+    # cannot exhaust the bit budget when all denominators are coprime.
+    if len(weights) * len(alpha[0]) * _DENOMINATOR_LIMIT.bit_length() <= bits:
+        return False
+    common = 1
+    for weight, row in zip(weights, alpha):
+        if weight:
+            for slope in row:
+                if slope.denominator != 1:
+                    common = lcm(common, slope.denominator)
+                    if common.bit_length() > bits:
+                        return True
+    return False
+
+
 def certificate(
     q, e, solver="socp", candidate=None, _alternative=False, _refined=False,
-    _compact=False,
+    _compact=False, _probe=False,
 ):
     """Recover a rational single, feasible, or support proof and check it.
 
@@ -63,13 +94,21 @@ def certificate(
             record["compact_support"] = True
         else:
             w = [
-                max(F(0), F(float(v)) if _refined else F(float(v)).limit_denominator(10**9))
+                max(F(0), F(float(v)) if _refined else F(float(v)).limit_denominator(_DENOMINATOR_LIMIT))
                 for v in r["weights"]
             ]
             alpha = [
-                [max(F(-1), min(F(1), F(float(v)).limit_denominator(10**9))) for v in row]
+                [max(F(-1), min(F(1), F(float(v)).limit_denominator(_DENOMINATOR_LIMIT))) for v in row]
                 for row in r["subgradients"]
             ]
+            if "tangent_total" not in r and _prefer_compact(w, alpha):
+                try:
+                    return certificate(q, e, candidate=r, _alternative=_alternative,
+                                       _refined=_refined, _compact=True, _probe=True)
+                except (AssertionError, ArithmeticError):
+                    # The shorter representation can lose a strict margin.
+                    # Resume the original path with the unmodified coefficients.
+                    pass
         z = sum(w)
         w = [v / z for v in w]
         # Expand the weighted affine tangent for exact verification.
@@ -95,21 +134,7 @@ def certificate(
         if "tangent_total" in r:
             s = F(float(r["tangent_total"]))
         else:
-            mass = F(0)
-            cost = F(0)
-            best = None
-            s = F(0)
-            for j in sorted(range(len(B)), key=lambda j: gradient[j]):
-                end = mass + B[j]
-                candidate = max(mass, min(end, -gradient[j] / (2 * Q))) if Q else mass
-                value = (
-                    Q * candidate * candidate + cost + gradient[j] * (candidate - mass)
-                )
-                if best is None or value < best:
-                    best = value
-                    s = candidate
-                cost += gradient[j] * B[j]
-                mass = end
+            s = minimizing_total(B, gradient, Q)
         bound = (
             constant
             - Q * s * s
@@ -128,6 +153,9 @@ def certificate(
     try:
         assert verify(record) == record["found"]
     except AssertionError:
+        if _probe:
+            # Do not switch witnesses or call the solver during a speculative try.
+            raise
         if record["kind"] != "feasible":
             if not _alternative and "allocation" in r:
                 return certificate(

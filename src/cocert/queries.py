@@ -41,9 +41,15 @@ def numeric_arrays(query):
     """Convert validated counts for numerical proposals, never for checking."""
     import numpy as np
 
-    arrays = tuple(np.array(values, dtype=float) for values in fraction_arrays(query))
+    exact = fraction_arrays(query)
+    arrays = tuple(np.array(values, dtype=float) for values in exact)
     if any(not np.isfinite(array).all() for array in arrays):
-        raise ValueError("Counts outside the finite floating-point proposal range")
+        raise FloatingPointError("Counts outside the floating-point proposal range")
+    # Retain a genuinely empty boundary. Only a positive mass disappearing
+    # during conversion constitutes a numerical failure.
+    A, B, C = arrays
+    if (not B.any() and any(exact[1])) or not A.any(1).all() or not C.any(1).all():
+        raise FloatingPointError("Histogram mass lost in floating-point conversion")
     return arrays
 
 

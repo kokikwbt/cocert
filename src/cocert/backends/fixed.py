@@ -15,10 +15,11 @@ def minimum_shared_tv(before, boundary, after, left_mass):
     s = float(left_mass)
     if scale <= 0 or not 0 <= s <= scale or min(A.sum(1)) <= 0 or min(C.sum(1)) <= 0:
         raise ValueError("Positive cores and feasible cut mass required")
+    remaining = (scale - s) / scale
     A, B, C, s = A / scale, B / scale, C / scale, s / scale
     K, M = A.shape
     N = K * M
-    left, right = A.sum(1) + s, C.sum(1) + B.sum() - s
+    left, right = A.sum(1) + s, C.sum(1) + remaining
     constant = A / left[:, None] - (C + B) / right[:, None]
     coefficient = 1 / left + 1 / right
     kk = np.repeat(np.arange(K), M)

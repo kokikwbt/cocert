@@ -1,4 +1,4 @@
-"""Exact breakpoint sweep for the single-window Separate sharp bound."""
+"""Exact breakpoint sweeps for single-window TV and tangent certificates."""
 
 from fractions import Fraction
 from numbers import Integral
@@ -95,3 +95,21 @@ def minimum_exact(before, boundary, after):
     )
     assert primal == value
     return dict(value=value, left_fraction=a, allocation=[x * W for x in allocation])
+
+
+def minimizing_total(boundary, gradient, Q):
+    """Return the smallest minimizing total for Q * sum(x)**2 + gradient @ x."""
+    # With no curvature, fill exactly the bins that decrease the objective.
+    if not Q:
+        return sum(
+            (b for b, r in zip(boundary, gradient, strict=True) if r < 0), Fraction(0)
+        )
+    # At fixed mass, fill bins in increasing slope order. The derivative
+    # increases within each bin and can only jump upwards between bins.
+    mass = Fraction(0)
+    for j in sorted(range(len(boundary)), key=gradient.__getitem__):
+        end = mass + boundary[j]
+        if 2 * Q * end + gradient[j] >= 0:
+            return max(mass, Fraction(-gradient[j], 2 * Q))
+        mass = end
+    return mass

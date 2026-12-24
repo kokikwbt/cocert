@@ -25,15 +25,21 @@ class SplitHistogram:
             or any(not np.isfinite(v).all() or (v < 0).any() for v in arrays)
         ):
             raise ValueError("Finite, nonnegative vectors of one common shape required")
-        scale = sum(float(v.sum()) for v in arrays)
-        if not np.isfinite(scale) or scale <= 0:
+        masses = [float(v.sum()) for v in arrays]
+        scale = sum(masses)
+        if not np.isfinite(scale):
+            raise FloatingPointError("Pooled histogram mass exceeds floating-point range")
+        if scale <= 0:
             raise ValueError("Positive total mass required")
         A, B, C = (v / scale for v in arrays)
         s = float(self.left_mass) / scale
         if not np.isfinite(s) or s < -1e-12 or s > B.sum() + 1e-12:
             raise ValueError("Boundary mass outside feasible range")
-        s = float(np.clip(s, 0, B.sum()))
-        a, b = float(A.sum() + s), float(C.sum() + B.sum() - s)
+        # Summing normalized bins can differ from normalizing their sum.
+        # Keep a full allocation at the exact endpoint in both coordinates.
+        capacity = float(B.sum())
+        s = capacity if self.left_mass == masses[1] else float(np.clip(s, 0, capacity))
+        a, b = float(A.sum() + s), float(C.sum() + (capacity - s))
         if a <= 0 or b <= 0:
             raise ValueError("Both sides must have positive mass")
         coefficient = 1 / a + 1 / b
@@ -54,6 +60,14 @@ def allocate_mass(capacity, mass, order=None):
 def minimum_tv(problem):
     """Sharp minimum and an attaining allocation in O(number of bins)."""
     A, B, C, s, a, b, coefficient, theta, scale = problem.normalized()
+    if s == 0 or s == B.sum():
+        # The allocation is unique. Avoid subtracting nearly equal targets
+        # before multiplying their difference by a large reciprocal mass.
+        x = np.zeros_like(B) if s == 0 else B
+        value = 0.5 * np.abs((A + x) / a - (C + (B - x)) / b).sum()
+        raw = np.asarray(problem.boundary, float)
+        allocation = np.zeros_like(raw) if s == 0 else raw.copy()
+        return dict(value=float(value), allocation=allocation)
     clipped = np.clip(theta, 0, B)
     mismatch = s - float(clipped.sum())
     x = clipped.copy()
@@ -78,6 +92,21 @@ def minimum_unrecorded_cut(before, boundary, after):
     lower_a, upper_a = float(A.sum()), float(A.sum() + B.sum())
     if lower_a <= 0 or C.sum() <= 0:
         raise ValueError("Positive observed core mass required on both sides")
+    if upper_a >= 1 or min(lower_a, C.sum()) <= np.finfo(float).eps:
+        # A positive endpoint mass can disappear in 1 - a. Sweep the
+        # original counts instead of perturbing the feasible interval.
+        from ._split import minimum_exact
+
+        exact = minimum_exact(before, boundary, after)
+        value = float(exact["value"])
+        return dict(
+            value=value,
+            allocation=np.asarray(exact["allocation"], float),
+            left_mass=float(sum(exact["allocation"])),
+            optimization_upper=value,
+            optimization_gap=0.0,
+            bisection_fallback=False,
+        )
     P = A + B + C  # total normalized mass is one
 
     def difference(a):
