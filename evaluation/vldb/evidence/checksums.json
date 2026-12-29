@@ -1,0 +1,10 @@
+{
+  "evaluation/vldb/evidence/ablation.csv.gz": "9e51ad34b669cbe3b2f72025baa24a944cab0e826145c88ef87345f52d0e4a9e",
+  "evaluation/vldb/evidence/latency.csv.gz": "06a125878b5406ed9dcbb8f6ab79b355678950d70c97cce1c4e2063cfd6944a2",
+  "evaluation/vldb/evidence/scaling.csv.gz": "f069caed7c88c66eb574918f906f6f22d87ccdbb9963683670da2909d45bd5fd",
+  "evaluation/vldb/evidence/thresholds.csv": "9fda29bc49a4111b6f34e5a703296e549cdfca45d893533e0dee1971dd064610",
+  "evaluation/vldb/evidence/verification.csv.gz": "eaed40c002af23300a4244427e4c9cbe4c71844205d3d729fa588dde77ac34fe",
+  "examples/metropt2-proof.jsonl": "b4306cbf7bdd231256c279fde8bfe5957e904eb3e2c8ac697bcaa123bd4e5070",
+  "examples/metropt2.jsonl": "ace661e776130ed5db9d31c88e996f92a7304fd4ed7dcc903953d762f1bbec53",
+  "expected/main-input-inventory.json": "df96547ca0423677eb2872211532cc46240577e8fbeeedb4620757ce0a0aee62"
+}

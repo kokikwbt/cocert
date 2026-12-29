@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "cocert"
 version = "0.1.1"
-description = "Verified multiscale change queries over cumulative histograms"
+description = "Certify distribution shifts across temporal scales from cumulative histograms"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "THIRD_PARTY.md"]

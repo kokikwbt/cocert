@@ -1,4 +1,4 @@
-"""Common-completion checks and tangent supports before the conic fallback."""
+"""Screen common splits, refine single-pair bounds and test pairs of bounds."""
 
 import time
 import numpy as np
@@ -39,7 +39,7 @@ def threshold(
     before, boundary, after, epsilon=0.1, solver="socp", max_iterations=8, pair_scales=5,
     conic_candidate=None,
 ):
-    """Propose an Algorithm 1 decision; exact recovery/checking is separate."""
+    """Propose a decision for Algorithm 1 before exact recovery and verification."""
     started = time.perf_counter()
     A, B, C = [np.asarray(v, float) for v in [before, boundary, after]]
     K, M = A.shape

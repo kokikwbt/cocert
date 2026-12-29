@@ -1,6 +1,7 @@
 """Standard-library known-total identities."""
 
 from fractions import Fraction as F
+from .queries import parse_rational
 
 
 def tv(a, b, c, x):
@@ -41,8 +42,8 @@ def verify_single(a, b, c, x, value, total=None):
 
 
 def positive_bound(A, b, C, total, r):
-    weights = list(map(F, r["weights"]))
-    alpha = [list(map(F, v)) for v in r["alpha"]]
+    weights = list(map(parse_rational, r["weights"]))
+    alpha = [list(map(parse_rational, v)) for v in r["alpha"]]
     assert (
         len(weights) == len(alpha) == len(A) and min(weights) >= 0 and sum(weights) == 1
     )
@@ -64,5 +65,5 @@ def positive_bound(A, b, C, total, r):
         v = min(remaining, b[j])
         remaining -= v
         bound += v * slopes[j]
-    assert remaining == 0 and bound == F(r["lower"])
+    assert remaining == 0 and bound == parse_rational(r["lower"])
     return bound

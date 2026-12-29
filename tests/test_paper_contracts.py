@@ -268,7 +268,7 @@ def test_affine_conservation_identity_and_tangent_bound():
             assert gamma <= support <= max(residuals)
 
 
-def test_convex_and_facet_dimensions_match_the_paper():
+def test_dimensions_of_single_cone_and_optional_facet_models():
     import numpy as np
     from cocert.backends.conic import solve
     from cocert._facets import threshold_residual

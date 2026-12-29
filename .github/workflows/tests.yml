@@ -30,6 +30,10 @@ jobs:
           python -I -S scripts/verify_offline.py examples/toy.jsonl examples/toy-proofs.jsonl
           python -I -S scripts/verify_offline.py examples/real-small.jsonl examples/real-small-proofs.jsonl
           python -I -S scripts/verify_archive_example.py
-          python -I -S evaluation/vldb/evidence/reproduce.py --checker .
+      - name: Check the Figure 1 example and Q1 to Q3
+        run: |
+          uv run --frozen cocert solve examples/metropt2.jsonl --epsilon 1/100 --output runs/metropt2.jsonl
+          python -I -S scripts/verify_offline.py examples/metropt2.jsonl runs/metropt2.jsonl --epsilon 1/100
+          python -I -S evaluation/vldb/evidence/reproduce.py --output runs/results.json
       - name: Check the source archive
         run: python scripts/package_release.py

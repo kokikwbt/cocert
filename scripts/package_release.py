@@ -46,13 +46,14 @@ REVIEW_FILES = {
     "expected/toy-comparison.jsonl",
 
     "evaluation/vldb/README.md",
-    "evaluation/vldb/evidence/records.json.gz",
-    "evaluation/vldb/evidence/wmcs-audit.json",
-    "evaluation/vldb/tables/adaptive-comparison.json",
-    "evaluation/vldb/tables/archive-results.json",
-    "evaluation/vldb/tables/split-total-control.json",
-    "evaluation/vldb/tables/certificate-replay-data.json",
-    "evaluation/vldb/tables/screening-comparison.csv",
+    "evaluation/vldb/evidence/checksums.json",
+    "evaluation/vldb/evidence/thresholds.csv",
+    "evaluation/vldb/evidence/verification.csv.gz",
+    "evaluation/vldb/evidence/latency.csv.gz",
+    "evaluation/vldb/evidence/ablation.csv.gz",
+    "evaluation/vldb/evidence/scaling.csv.gz",
+    "examples/metropt2.jsonl",
+    "examples/metropt2-proof.jsonl",
 }
 HOME_PATH = re.compile(
     r"(?i)(?:/(?:users|home)/[^\s\"'<>]+|[a-z]:[\\/](?:users|documents and settings)[\\/][^\s\"'<>]+)"
@@ -76,7 +77,7 @@ def check_public_text(name, content):
 
 
 def check_project_metadata(root):
-    """Check the package name, license, and reviewer metadata."""
+    """Check the package name, license, and public metadata."""
     project = tomllib.loads((root / "pyproject.toml").read_text())["project"]
     if project.get("name") != "cocert" or project.get("license") != "MIT":
         raise ValueError("Expected the cocert package under the MIT license")

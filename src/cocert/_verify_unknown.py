@@ -1,17 +1,16 @@
 """Standard-library exact witness identities."""
 
 from fractions import Fraction as F
+from .queries import fraction_arrays, parse_rational
 
 
 def verify(r):
-    A = [[F(v) for v in a] for a in r["A"]]
-    B = list(map(F, r["B"]))
-    C = [[F(v) for v in a] for a in r["C"]]
-    e = F(r["epsilon"])
+    A, B, C = fraction_arrays(r)
+    e = parse_rational(r["epsilon"])
     assert e >= 0 and len(A) == len(C) > 0 and len(B) > 0 and min(B) >= 0
     assert all(len(a) == len(B) and min(a) >= 0 and sum(a) > 0 for a in A + C)
     if r["kind"] in ["direct", "feasible", "single"]:
-        x = list(map(F, r["allocation"]))
+        x = list(map(parse_rational, r["allocation"]))
         assert len(x) == len(B) and all(0 <= v <= b for v, b in zip(x, B))
         values = []
         for a, c in zip(A, C):
@@ -29,7 +28,7 @@ def verify(r):
             return False
         k = int(r["scale_index"])
         value = values[k]
-        assert value == F(r["value"]) > e
+        assert value == parse_rational(r["value"]) > e
         a, c = A[k], C[k]
         W = sum(a) + sum(B) + sum(c)
         t = (sum(a) + sum(x)) / W
@@ -44,9 +43,9 @@ def verify(r):
         )
         return True
     assert r["kind"] == "support"
-    w = list(map(F, r["weights"]))
-    alpha = [list(map(F, a)) for a in r["alpha"]]
-    s = F(r["tangent_total"])
+    w = list(map(parse_rational, r["weights"]))
+    alpha = [list(map(parse_rational, a)) for a in r["alpha"]]
+    s = parse_rational(r["tangent_total"])
     assert len(w) == len(alpha) == len(A) and min(w) >= 0 and sum(w) == 1
     assert all(len(a) == len(B) and all(abs(v) <= 1 for v in a) for a in alpha)
     constant = F(0)
@@ -68,5 +67,5 @@ def verify(r):
                 al[j] / (2 * W) - dot / (2 * W**2) + e * (2 * ac - W + 2 * s) / W**2
             )
     bound = constant + sum(b * min(F(0), v) for b, v in zip(B, gradient))
-    assert bound == F(r["bound"]) and bound > 0
+    assert bound == parse_rational(r["bound"]) and bound > 0
     return True

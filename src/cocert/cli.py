@@ -1,4 +1,4 @@
-"""Answer and verify change queries over retained histogram counts."""
+"""Certify distribution shifts across window pairs using cumulative histograms."""
 
 import argparse
 import json
@@ -10,9 +10,9 @@ from .queries import threshold
 
 
 COMMANDS = {
-    "solve": "Answer queries and save certificates.",
+    "solve": "Test for a shift and save a certificate for each resolved query.",
     "verify": "Check saved answers against the original queries.",
-    "compare": "Compare certification strategies on the same queries.",
+    "compare": "Compare the six Figure 3 methods on the same queries.",
     "benchmark": "Measure repeated answers and save per-call timings.",
 }
 
@@ -38,7 +38,7 @@ def build_parser():
         command.add_argument(
             "--epsilon", type=_tolerance, default="1/10", help="Exact TV tolerance (default: 1/10)"
         )
-        command.add_argument("--totals", type=Path, help="Separate JSONL of known split totals")
+        command.add_argument("--totals", type=Path, help="JSONL with the total boundary count before the comparison time for each query")
         if name == "verify":
             command.add_argument("results", type=Path, help="Solver answers to verify")
         else:

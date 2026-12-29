@@ -4,22 +4,30 @@
   "pair_scales": 5,
   "uses_answer_labels": false,
   "unknown_total": {
-    "negative_candidates": ["B/2", "0", "B/4", "3B/4", "B"],
-    "positive_candidates": "single midpoint tangent, sharp single-scale bounds, then paired midpoint tangents",
+    "negative_candidates": [
+      "B/2",
+      "0",
+      "B/4",
+      "3B/4",
+      "B"
+    ],
+    "positive_candidates": "Midpoint tangent, single-pair minima, then combinations of two midpoint tangents",
     "pair_gate": "all common-allocation and single-scale checks remain unresolved",
-    "candidate_scales": "descending numerical gamma; ties retain input scale index",
+    "candidate_scales": "Descending midpoint lower bound with ties resolved by input order",
     "pair_order": "lexicographic order of rank positions (0,1), (0,2), ..., (3,4)",
     "maximum_pairs": 10,
-    "pair_proposal_tolerance": 1e-8,
-    "stop_rule": "first positive numerical pair proposes a rational certificate; return only after exact checking",
-    "failed_recovery": "common certificate refinement through sparse SOCP; undecided if no exact certificate is recovered",
+    "pair_proposal_tolerance": 1e-08,
+    "stop_rule": "Check the first positive pair proposal with exact arithmetic before returning",
+    "failed_recovery": "Retry using the sparse SOCP and return undecided if exact recovery fails",
     "fallback": "scaled sparse SOCP with exact rational certificate recovery and checking"
   },
   "known_total": {
     "pair_screen": false,
-    "screen": "exact single-scale bounds, their common allocations, proportional fixed-mass allocation",
+    "screen": "Single-pair minima, their candidate splits and a proportional split with the supplied total",
     "fallback": "fixed-total LP with exact rational certificate recovery and checking"
   },
-  "ablation": {"pair_scales": 0},
-  "facets": "optional solver-component diagnostic; outside the default execution path"
+  "facets": "Optional solver diagnostic outside Algorithm 1",
+  "ablation": {
+    "pair_scales": 0
+  }
 }

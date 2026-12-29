@@ -4,14 +4,14 @@ from ._split import minimum_exact
 from .backends.fixed_certificates import single_optimum
 from .baselines.audb import certify
 from .baselines.density import query_bounds
-from .queries import fraction_arrays, normalize, split_total, threshold
+from .queries import fraction_arrays, normalize, rational_text, split_total, threshold
 
 
 def compare(query, epsilon="1/10", *, total=None):
-    """Compare the six strategies in the paper's certification coverage table.
+    """Evaluate the six methods in Figure 3 on the same counts.
 
-    Separate sharp keeps exact within-scale dependencies. CoCert additionally
-    requires all scales to use the same boundary allocation.
+    Separate minimizes TV for each window pair independently. CoCert uses
+    one split of the boundary histogram for every pair.
     """
     from .api import Engine
 
@@ -28,13 +28,16 @@ def compare(query, epsilon="1/10", *, total=None):
         )
         for a, c in zip(before, after)
     ]
-    interval, band = query_bounds(query, total)
+    counts = dict(A=before, B=boundary, C=after)
+    interval, band = query_bounds(counts, total)
     bounds = dict(
-        interval=str(interval), density_band=str(band), separate=str(max(single_values))
+        interval=rational_text(interval),
+        density_band=rational_text(band),
+        separate=rational_text(max(single_values)),
     )
     decisions = dict(
-        audb=certify(query, epsilon, total),
-        audb_plus=certify(query, epsilon, total, tightened=True),
+        audb=certify(counts, epsilon, total),
+        audb_plus=certify(counts, epsilon, total, tightened=True),
         interval=interval > epsilon,
         density_band=band > epsilon,
         separate=max(single_values) > epsilon,
@@ -42,7 +45,7 @@ def compare(query, epsilon="1/10", *, total=None):
     )
     return dict(
         query_id=query["query_id"],
-        epsilon=str(epsilon),
+        epsilon=rational_text(epsilon),
         condition="unknown" if total is None else "known",
         bounds=bounds,
         certified=decisions,

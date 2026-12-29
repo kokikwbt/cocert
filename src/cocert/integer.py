@@ -6,7 +6,7 @@ The fixed-total resource bound is discrete convex. Numerical solvers are unused.
 from fractions import Fraction as F
 import hashlib
 import json
-from .queries import thresholds
+from .queries import parse_rational, rational_text, thresholds
 
 
 def model(q):
@@ -130,14 +130,14 @@ def decide(
         return dict(
             kind="integer_feasible",
             query_digest=m["digest"],
-            epsilon=list(map(str, es)),
+            epsilon=list(map(rational_text, es)),
             total=fixed,
             allocation=x,
         )
 
     trial = []
     if candidate is not None:
-        raw = list(map(F, candidate))
+        raw = list(map(parse_rational, candidate))
         assert len(raw) == len(m["B"])
         nearest = [max(0, min(cap, int(round(v)))) for cap, v in zip(m["B"], raw)]
         trial.append(nearest)
@@ -268,7 +268,7 @@ def decide(
     proof = dict(
         kind="integer_exclusion",
         query_digest=m["digest"],
-        epsilon=list(map(str, es)),
+        epsilon=list(map(rational_text, es)),
         total=fixed,
         roots=roots,
     )

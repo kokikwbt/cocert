@@ -1,7 +1,7 @@
-"""Public CoCert workflow: validate -> propose -> recover -> verify.
+"""Execute the shared-split query in Algorithm 1.
 
-Optimizers only propose answers. A resolved result always carries a rational
-certificate; failed recovery is reported as undecided, never as low change.
+Every resolved answer carries a verified rational certificate. If recovery
+fails after retries, the engine returns undecided.
 """
 
 from fractions import Fraction
@@ -18,7 +18,10 @@ from .backends.fixed_certificates import (
     window_totals,
 )
 from .configuration import METHODS, SCREENED_KNOWN_METHODS
-from .queries import fraction_arrays, normalize, numeric_arrays, split_total, threshold
+from .queries import (
+    fraction_arrays, normalize, numeric_arrays, parse_rational, rational_text,
+    split_total, threshold,
+)
 from .verification import tv, verify
 
 
@@ -39,26 +42,26 @@ def _direct_certificate(query, epsilon, total):
     )
     proof = dict(
         query,
-        epsilon=str(epsilon),
+        epsilon=rational_text(epsilon),
         kind="direct" if boundary_mass == 0 else "feasible",
-        allocation=list(map(str, allocation)),
+        allocation=list(map(rational_text, allocation)),
         found=changed,
         stage="direct",
     )
     if total is not None:
-        proof["total"] = str(total)
+        proof["total"] = rational_text(total)
     return proof
 
 
 def _exact_screen(query, epsilon):
     """Recover a proof from the original counts when floats lose a core."""
     before, boundary, after = fraction_arrays(query)
-    proof = dict(query, epsilon=str(epsilon), stage="exact_screen")
+    proof = dict(query, epsilon=rational_text(epsilon), stage="exact_screen")
 
     def feasible(x):
         if any(tv(u, boundary, v, x) > epsilon for u, v in zip(before, after)):
             return False
-        proof.update(kind="feasible", found=False, allocation=list(map(str, x)))
+        proof.update(kind="feasible", found=False, allocation=list(map(rational_text, x)))
         verify(proof, query, epsilon=epsilon)
         return True
 
@@ -74,8 +77,8 @@ def _exact_screen(query, epsilon):
                 kind="single",
                 found=True,
                 scale_index=k,
-                value=str(single["value"]),
-                allocation=list(map(str, single["allocation"])),
+                value=rational_text(single["value"]),
+                allocation=list(map(rational_text, single["allocation"])),
             )
             verify(proof, query, epsilon=epsilon)
             return proof
@@ -113,7 +116,7 @@ def _known_proposal(before, boundary, after, total, boundary_mass, totals, epsil
         if best >= eps - tol:
             return None
 
-        # Match repair's increasing bin order. Test one allocation against
+        # Use the same ascending bin order as the repair step. Test one allocation against
         # all pairs at a time so memory stays linear in the input size.
         room = np.where(gap[:, None] >= 0, b - clipped, clipped)
         prior = np.cumsum(room, axis=1) - room
@@ -132,7 +135,7 @@ def _known_proposal(before, boundary, after, total, boundary_mass, totals, epsil
 def _known_certificate(query, epsilon, total, *, screened, boundary_mass, exact=False):
     """Use numerical screening only to select a proof to recover and verify."""
     before, boundary, after = fraction_arrays(query)
-    proof = dict(query, total=str(total), epsilon=str(epsilon))
+    proof = dict(query, total=rational_text(total), epsilon=rational_text(epsilon))
     totals = [window_totals(a, boundary_mass, c, total) for a, c in zip(before, after)]
 
     def optimum(k):
@@ -154,7 +157,7 @@ def _known_certificate(query, epsilon, total, *, screened, boundary_mass, exact=
         if value > epsilon:
             proof.update(
                 kind="single", found=True, scale_index=strongest,
-                value=str(value), allocation=list(map(str, allocation)),
+                value=rational_text(value), allocation=list(map(rational_text, allocation)),
             )
             return proof, "known_single"
         if proposal is not None:
@@ -164,7 +167,7 @@ def _known_certificate(query, epsilon, total, *, screened, boundary_mass, exact=
         candidates.append([v * total / boundary_mass for v in boundary])
         for allocation in candidates:
             if max_tv(before, boundary, after, allocation, totals) <= epsilon:
-                proof.update(kind="feasible", found=False, allocation=list(map(str, allocation)))
+                proof.update(kind="feasible", found=False, allocation=list(map(rational_text, allocation)))
                 return proof, "known_feasible"
     elif proposal is not None and proposal[0] == "feasible":
         k = proposal[1]
@@ -172,7 +175,7 @@ def _known_certificate(query, epsilon, total, *, screened, boundary_mass, exact=
             optimum(k)[1] if k < len(before)
             else [v * total / boundary_mass for v in boundary]
         )
-        proof.update(kind="feasible", found=False, allocation=list(map(str, allocation)))
+        proof.update(kind="feasible", found=False, allocation=list(map(rational_text, allocation)))
         return proof, "known_feasible"
     with np.errstate(all="raise"):
         arrays = numeric_arrays(query)
@@ -202,7 +205,7 @@ def _known_certificate(query, epsilon, total, *, screened, boundary_mass, exact=
         proof.update(
             kind="support",
             found=True,
-            lower=str(candidate["lower"]),
+            lower=rational_text(candidate["lower"]),
             weights=candidate["weights"],
             alpha=candidate["alpha"],
         )
@@ -283,7 +286,7 @@ class Engine:
         query = normalize(query)
         epsilon = threshold(epsilon)
         total = split_total(total, query["B"])
-        boundary_mass = sum(map(Fraction, query["B"]))
+        boundary_mass = sum(map(parse_rational, query["B"]))
         started = time.perf_counter()
         proposal_seconds = 0.0
         stage = "proposal"

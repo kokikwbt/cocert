@@ -8,6 +8,7 @@ import numpy as np
 from ._screen import threshold
 from ._split import minimum_exact, minimizing_total
 from .verification import verify
+from .queries import fraction_arrays, rational_text
 from .backends import full
 
 
@@ -48,9 +49,7 @@ def certificate(
     Rounded proposals are repaired or retried with the full sparse solver.
     A recovery failure propagates to Engine as an undecided answer.
     """
-    A = [list(map(F, row)) for row in q["A"]]
-    B = list(map(F, q["B"]))
-    C = [list(map(F, row)) for row in q["C"]]
+    A, B, C = fraction_arrays(q)
     r = (
         threshold(
             np.array(A, float),
@@ -64,7 +63,7 @@ def certificate(
     )
     record = dict(
         q,
-        epsilon=str(e),
+        epsilon=rational_text(e),
         kind=r["kind"],
         found=bool(r["found"]),
         stage=r["stage"],
@@ -76,12 +75,12 @@ def certificate(
         exact = minimum_exact(A[k], B, C[k])
         record.update(
             scale_index=k,
-            value=str(exact["value"]),
-            allocation=list(map(str, exact["allocation"])),
+            value=rational_text(exact["value"]),
+            allocation=list(map(rational_text, exact["allocation"])),
         )
     elif r["kind"] == "feasible":
         record["allocation"] = [
-            str(max(F(0), min(b, F(float(v))))) for b, v in zip(B, r["allocation"])
+            rational_text(max(F(0), min(b, F(float(v))))) for b, v in zip(B, r["allocation"])
         ]
     else:
         if _compact:
@@ -140,16 +139,12 @@ def certificate(
             - Q * s * s
             + sum(b * min(F(0), v + 2 * Q * s) for b, v in zip(B, gradient))
         )
-        try:
-            record.update(weights=list(map(str, w)),
-                          alpha=[list(map(str, row)) for row in alpha],
-                          tangent_total=str(s), bound=str(bound))
-        except ValueError as error:
-            if _compact:
-                raise ArithmeticError("Rational support proof exceeds output size") from error
-            # A common denominator keeps the support sum small enough to encode.
-            return certificate(q, e, candidate=r, _alternative=_alternative,
-                               _refined=_refined, _compact=True)
+        record.update(
+            weights=list(map(rational_text, w)),
+            alpha=[list(map(rational_text, row)) for row in alpha],
+            tangent_total=rational_text(s),
+            bound=rational_text(bound),
+        )
     try:
         assert verify(record) == record["found"]
     except AssertionError:
@@ -179,7 +174,7 @@ def certificate(
         # Round candidate allocations and check the exact TV constraints.
         for denominator in [1, 10, 100, 1000, 10000, 100000, 1000000, 1000000000]:
             record["allocation"] = [
-                str(max(F(0), min(b, F(float(v)).limit_denominator(denominator))))
+                rational_text(max(F(0), min(b, F(float(v)).limit_denominator(denominator))))
                 for b, v in zip(B, r["allocation"])
             ]
             try:
@@ -194,7 +189,7 @@ def certificate(
             ]
             candidates += [minimum_exact(a, B, c)["allocation"] for a, c in zip(A, C)]
             for x in candidates:
-                record["allocation"] = list(map(str, x))
+                record["allocation"] = list(map(rational_text, x))
                 try:
                     assert verify(record) == False
                     return record
@@ -219,20 +214,13 @@ def certificate(
             if not _refined:
                 return refined_certificate(q, e, r)
             raise AssertionError(
-                ("no exact witness: unresolved", q["query_id"], str(e))
+                ("no exact witness: unresolved", q["query_id"], rational_text(e))
             )
     return record
 
 
 def refined_certificate(q, e, previous):
-    arrays = [
-        (
-            np.array([[float(F(v)) for v in row] for row in q[k]])
-            if k != "B"
-            else np.array([float(F(v)) for v in q[k]])
-        )
-        for k in ["A", "B", "C"]
-    ]
+    arrays = [np.array(values, float) for values in fraction_arrays(q)]
     r = full.threshold_residual(*arrays, epsilon=float(e))
     found = r["lower"] > 0
     record = certificate(

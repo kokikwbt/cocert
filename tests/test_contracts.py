@@ -101,7 +101,7 @@ def test_fixed_totals_are_reused(
 
     q = dict(A=[[1, 0], [1, 2]], B=boundary, C=[[0, 1], [2, 1]])
     a, b, c = api.fraction_arrays(q)
-    # Count only the solver's input histograms. The independent checker
+    # Count only the histograms passed to the solver. The independent checker
     # must still reconstruct and validate its own denominators.
     calls = {id(row): 0 for row in [*a, b, *c]}
 
@@ -193,6 +193,79 @@ def test_compact_rounding_loses_margin_then_original_proof_succeeds(monkeypatch)
     assert "compact_support" not in proof
     assert F(proof["bound"]) == F(1, 4 * 10**15)
     assert verify(proof, q, epsilon=epsilon)
+
+
+@pytest.mark.parametrize("total,expected", [(1, "negative"), (None, "positive")])
+def test_large_derived_rationals_survive_json_and_offline_checks(total, expected, tmp_path):
+    # Each input fits in 91 decimal digits. Their sum has a 19,240-bit denominator.
+    from math import factorial
+    from cocert.io import write_rows
+
+    limit = sys.get_int_max_str_digits()
+    tail = [F(1, 1 + i * factorial(64)) for i in range(1, 65)]
+    if total is None:
+        t = list(map(str, tail))
+        q = dict(query_id=1, A=[[1, 0, *t], [1, 1, *t]], B=[5, 1] + [0] * 64,
+                 C=[[0, 8, *t], [4, 8, *t]])
+    else:
+        cores = [[1] * 64, [2] * 64]
+        q = dict(query_id=1, A=cores, B=[str(1 + v) for v in tail], C=cores)
+
+    record = Engine().query(q, total=total)
+    assert record["status"] == expected
+    queries, results = tmp_path / "queries.jsonl", tmp_path / "results.jsonl"
+    write_rows(queries, [q])
+    write_rows(results, [record])
+    command = [sys.executable, "-I", "-S", str(ROOT / "scripts/verify_offline.py"),
+               str(queries), str(results)]
+    if total is not None:
+        totals = tmp_path / "totals.jsonl"
+        write_rows(totals, [dict(query_id=1, total=total)])
+        command.extend(["--totals", str(totals)])
+    subprocess.run(command, check=True, capture_output=True, text=True)
+    proof = next(rows(results))["proof"]
+    assert verify(proof, q, epsilon="1/10", total=total) == (expected == "positive")
+    if total is None:
+        proof["value"] = "0x0/0x1"
+    else:
+        proof["allocation"][0] = "0x2/0x1"
+    with pytest.raises(AssertionError):
+        verify(proof, q, epsilon="1/10", total=total)
+    assert sys.get_int_max_str_digits() == limit
+
+
+def test_rational_codec_keeps_sign_and_rejects_invalid_input():
+    from cocert.queries import parse_rational, rational_text
+
+    assert rational_text(F(-2, 3)) == "-2/3"
+    for v in (10**5000, F(-1, 10**5000), F(10**5000 + 1, 3)):
+        encoded = rational_text(v)
+        assert parse_rational(encoded) == v
+        if 0 < sys.get_int_max_str_digits() <= 5000:
+            n, d = encoded.split("/")
+            assert F(int(n, 16), int(d, 16)) == v
+    for bad in ("0x3/", "0x3/-0x2", "3/0x2", "0x2/0x1junk", "not a number"):
+        with pytest.raises(ValueError):
+            parse_rational(bad)
+    with pytest.raises(ZeroDivisionError):
+        parse_rational("0x1/0x0")
+    with pytest.raises(ValueError, match="nonnegative mass"):
+        Engine().query(dict(A=[[1]], B=["-0x1/0x2"], C=[[1]]))
+
+
+@pytest.mark.parametrize("total", [None, 1])
+def test_large_exact_threshold_preserves_support_and_input_binding(total):
+    from cocert.queries import parse_rational
+
+    q = dict(A=[[1, 0], [1, 2]], B=[1, 1], C=[[0, 1], [2, 1]])
+    epsilon = F(1, 10**5000)
+    result = Engine().query(q, epsilon, total=total)
+    proof = result["proof"]
+    assert result["status"] == "positive" and proof["kind"] == "support"
+    assert parse_rational(proof["epsilon"]) == epsilon
+    assert verify(proof, q, epsilon=epsilon, total=total)
+    with pytest.raises(AssertionError, match="threshold mismatch"):
+        verify(proof, q, epsilon=0, total=total)
 
 
 def test_replay_requires_complete_unique_results():

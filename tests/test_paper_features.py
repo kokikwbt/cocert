@@ -1,4 +1,4 @@
-"""Direct checks of the paper's sharing example and optional threshold layer."""
+"""Check the sharing example in Proposition 1 and optional pair-specific thresholds."""
 
 from fractions import Fraction
 from pathlib import Path

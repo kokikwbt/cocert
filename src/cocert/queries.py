@@ -1,4 +1,4 @@
-"""Count-only representations used by the solver, in the paper's A/B/C notation.
+"""Count-only queries using the A, B and C histograms from Problem 1.
 
 Split totals are supplied separately. Hidden fields such as ``fine`` and
 ``total`` inside a query never become information available to the solver.
@@ -7,13 +7,37 @@ Split totals are supplied separately. Hidden fields such as ``fine`` and
 from collections.abc import Iterable
 from decimal import Decimal, ROUND_CEILING, localcontext
 from fractions import Fraction
+import re
+
+
+def rational_text(value):
+    """Keep ordinary records unchanged and represent oversized ratios exactly."""
+    try:
+        return str(value)
+    except ValueError:
+        # Decimal formatting can fail after summing many small fractions.
+        # Hexadecimal conversion is linear and needs no process-wide override.
+        if not isinstance(value, (int, Fraction)):
+            raise
+        return f"{value.numerator:#x}/{value.denominator:#x}"
+
+
+def parse_rational(value):
+    """Decode a rational field, including the signed hexadecimal fallback."""
+    try:
+        return Fraction(value)
+    except ValueError:
+        if not isinstance(value, str) or not re.fullmatch(r"-?0x[0-9a-f]+/0x[0-9a-f]+", value):
+            raise
+        numerator, denominator = value.split("/")
+        return Fraction(int(numerator, 16), int(denominator, 16))
 
 
 def fraction_arrays(query):
     """Return exact rational left cores A, boundary B, and right cores C."""
-    before = [[Fraction(value) for value in row] for row in query["A"]]
-    boundary = [Fraction(value) for value in query["B"]]
-    after = [[Fraction(value) for value in row] for row in query["C"]]
+    before = [[parse_rational(value) for value in row] for row in query["A"]]
+    boundary = [parse_rational(value) for value in query["B"]]
+    after = [[parse_rational(value) for value in row] for row in query["C"]]
     return before, boundary, after
 
 
@@ -30,9 +54,9 @@ def normalize(query):
     result = {name: query[name] for name in ("query_id", "dataset") if name in query}
     result.setdefault("query_id", 0)
     result.update(
-        A=[list(map(str, row)) for row in before],
-        B=list(map(str, boundary)),
-        C=[list(map(str, row)) for row in after],
+        A=[list(map(rational_text, row)) for row in before],
+        B=list(map(rational_text, boundary)),
+        C=[list(map(rational_text, row)) for row in after],
     )
     return result
 
@@ -55,7 +79,7 @@ def numeric_arrays(query):
 
 def threshold(value):
     """Parse a nonnegative exact TV threshold."""
-    epsilon = Fraction(value)
+    epsilon = parse_rational(value)
     if epsilon < 0:
         raise ValueError("Nonnegative threshold required")
     return epsilon
@@ -65,14 +89,14 @@ def split_total(value, boundary):
     """Validate an explicitly supplied total; None means unknown."""
     if value is None:
         return None
-    total = Fraction(value)
-    if not 0 <= total <= sum(map(Fraction, boundary)):
+    total = parse_rational(value)
+    if not 0 <= total <= sum(map(parse_rational, boundary)):
         raise ValueError("Supplied total outside boundary mass")
     return total
 
 
 def thresholds(value, windows):
-    """Validate a scalar threshold or one threshold per requested window."""
+    """Validate a scalar threshold or one threshold per window pair."""
     if isinstance(value, (str, bytes)) or not isinstance(value, Iterable):
         values = [threshold(value)] * windows
     else:

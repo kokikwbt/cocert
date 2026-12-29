@@ -1,4 +1,4 @@
-"""Exact breakpoint sweeps for single-window TV and tangent certificates."""
+"""Exact breakpoint sweeps for single-pair TV and tangent certificates."""
 
 from fractions import Fraction
 from numbers import Integral

@@ -1,19 +1,17 @@
-"""Standard-library exact checker for scale-specific thresholds and count metadata."""
+"""Check certificates for pair-specific thresholds and an optional split total."""
 
 from fractions import Fraction as F
-from .queries import thresholds
+from .queries import fraction_arrays, parse_rational, thresholds
 
 
 def verify(q, p, *, epsilon=None, total=None):
-    """Bind a per-window proof to counts, requested thresholds and split total."""
+    """Bind a proof for the window pairs to counts, requested thresholds and split total."""
     if not __debug__:
         raise RuntimeError("Exact checks require enabled assertions")
-    A = [[F(v) for v in r] for r in q["A"]]
-    B = list(map(F, q["B"]))
-    C = [[F(v) for v in r] for r in q["C"]]
-    es = list(map(F, p["epsilon"]))
-    expected_total = None if total is None else F(total)
-    total = None if p["total"] is None else F(p["total"])
+    A, B, C = fraction_arrays(q)
+    es = list(map(parse_rational, p["epsilon"]))
+    expected_total = None if total is None else parse_rational(total)
+    total = None if p["total"] is None else parse_rational(p["total"])
     assert len(A) == len(C) == len(es) > 0 and min(es) >= 0 and B and min(B) >= 0
     if epsilon is not None:
         assert es == thresholds(epsilon, len(A)), "Proof/threshold mismatch"
@@ -21,7 +19,7 @@ def verify(q, p, *, epsilon=None, total=None):
     assert all(len(r) == len(B) and min(r) >= 0 and sum(r) > 0 for r in A + C)
     assert total is None or 0 <= total <= sum(B)
     if p["kind"] in ["feasible", "single"]:
-        x = list(map(F, p["allocation"]))
+        x = list(map(parse_rational, p["allocation"]))
         assert (
             len(x) == len(B)
             and all(0 <= v <= b for v, b in zip(x, B))
@@ -41,7 +39,7 @@ def verify(q, p, *, epsilon=None, total=None):
             return False
         k = p["scale"]
         v = values[k]
-        assert v == F(p["value"]) > es[k]
+        assert v == parse_rational(p["value"]) > es[k]
         a, c = A[k], C[k]
         W = sum(a) + sum(B) + sum(c)
         t = (sum(a) + sum(x)) / W
@@ -64,8 +62,8 @@ def verify(q, p, *, epsilon=None, total=None):
             assert v == optimum
         return True
     assert p["kind"] == "support"
-    w = list(map(F, p["weights"]))
-    als = [list(map(F, r)) for r in p["alpha"]]
+    w = list(map(parse_rational, p["weights"]))
+    als = [list(map(parse_rational, r)) for r in p["alpha"]]
     assert len(w) == len(als) == len(A) and min(w) >= 0 and sum(w) == 1
     assert all(len(r) == len(B) and all(abs(v) <= 1 for v in r) for r in als)
     constant = F(0)
@@ -87,7 +85,7 @@ def verify(q, p, *, epsilon=None, total=None):
             bound += amount * grad[j]
         assert remaining == 0
     else:
-        s = F(p["tangent_total"])
+        s = parse_rational(p["tangent_total"])
         for a, c, z, al, e in zip(A, C, w, als, es):
             W = sum(a) + sum(B) + sum(c)
             ac = sum(a)
@@ -103,5 +101,5 @@ def verify(q, p, *, epsilon=None, total=None):
                     al[j] / (2 * W) - dot / (2 * W**2) + e * (2 * ac - W + 2 * s) / W**2
                 )
         bound = constant + sum(b * min(F(0), v) for b, v in zip(B, grad))
-    assert bound == F(p["bound"]) > 0
+    assert bound == parse_rational(p["bound"]) > 0
     return True

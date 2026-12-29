@@ -1,52 +1,31 @@
-# CoCert PVLDB evaluation
+# Check the VLDB results
 
-## Verify the reported results
-
-From the repository root, run this command with Python 3.9 or later.
+Run this command from the repository root with Python 3.11. It checks the [MetroPT2 certificate](../../examples/metropt2-proof.jsonl) and computes the numbers behind the main tables and plots using only the standard library.
 
 ```sh
-python3 -I -S evaluation/vldb/evidence/reproduce.py --checker . --output runs/review-results.json
+python3 -I -S evaluation/vldb/evidence/reproduce.py --output runs/results.json
 ```
 
-The replay command reaggregates the saved results and writes the recomputed values to `runs/review-results.json`. It reconstructs five window pairs from eight retained WMCS snapshots, verifies the rational certificate at threshold 0.1, and checks that the displayed allocation attains a maximum TV of 5/39. Success prints `WMCS certificate replayed.` followed by `Paper result records checked.`
+The JSON report contains scenario counts, recall, threshold gains, verification costs and latency statistics. The records preserve measured times. Running the command on a different machine checks the same measurements.
 
-To also regenerate the paired bootstrap intervals, use the locked environment.
+## Q1 · Effectiveness
 
-```sh
-uv run --frozen --python 3.11 python evaluation/vldb/evidence/reproduce.py --bootstrap --checker . --output runs/review-results-bootstrap.json
-```
+[Tables 3 and 4](../../expected/main-input-inventory.json) count requests. At TV 0.1 with the split total withheld, CoCert certified 37,563 shifts versus 26,640 for Separate. Of 112,154 shifts observed on a finer grid, the certified fraction rose from 23.75% to 33.49%. Eurostat has no finer reference. Every remaining reference positive admits a split below or at the threshold, including one case resolved separately after the solver returned `undecided`. This makes 33.49% the recall limit for these histograms under real-valued splits.
 
-The bootstrap resamples complete units with a fixed seed. It uses the number of fine-reference positives in each resample as the denominator.
+[Figure 3](evidence/thresholds.csv) compares six methods at 85 TV thresholds. CoCert exceeded Separate in 474 of 595 scenario–threshold combinations. Each arrow marks the largest **count difference** within a scenario, breaking ties at the lowest threshold. Its label gives the ratio of the two counts at that threshold.
 
-## Find a result
+## Q2 · Verifiability
 
-All paths in the table are relative to this directory.
+[Table 5](evidence/verification.csv.gz) counts distinct inputs. The 310,560 requests reduce to 304,645 inputs and 304,644 verified answers. Two HydSys requests with certified shifts share one input. The checker verified each answer once, including the input digest and rational arithmetic, after loading and decoding the record.
 
-| Manuscript result | Saved inputs and recomputation |
-|---|---|
-| Thresholds and certification recall (Tables 4 and 5) | `tables/archive-results.json` holds the threshold sweep. The `coverage` records preserve counts of query outcomes by scenario, tolerance, input condition, and cluster. Recompute Separate and CoCert counts, fine-reference recall, and remaining compatible cases. The relaxed bounds in Table 4 are saved aggregates. The table records the Minimum TV lower bounds and Symb-SMT counts for the coverage sweep. Symb-SMT has a one-second limit per call and reuses implications across thresholds. The runtime comparison uses an uncapped protocol. |
-| Split totals and shared allocations (Table 6) | `tables/split-total-control.json` gives counts of paired decision patterns on fixed requests with derivable totals. The script checks the four marginal counts against the coverage records and partitions the fine-reference positives left uncertified by Separate with unknown totals. |
-| Window composition and native replication | `windows` gives the fixed-cohort totals for nested window sets. `native` counts each period's outcomes by maximum window observations and metric class, with the number of distinct added count inputs. Each native run also records decision counts by process-start continuity status, so the check can confirm that excluding intervals with a detected process change or insufficient metadata retains all positive answers at TV 0.1. The four `reload_controls` records preserve the decisions at recorded event times selected before fetching the latency histograms. |
-| Scania audit coverage | Group the unknown-total Scania queries at TV 0.1 by the truck indices in `coverage`. Count a truck once per method if any of its queries is certified. |
-| Certificate replay and binding (Table 7) | `replay` contains per-query medians and sizes. Take unweighted medians within each answer group. `binding` records the valid and rejected counts, where the retained count, threshold, and label were each changed separately. |
-| Native latency example (Table 8) | `evidence/wmcs-audit.json` holds the checkpoints and certificate for the worked query. Replay it with the command above. |
-| Matched runtime (Figure 3) | `matched` records calls on the same 128 distinct inputs per scenario with no experimental time limit and no Adaptive LP call limit. Median and interpolated P95 use actual query times on the common resolved set. Paired speedup divides the baseline time by the CoCert time on each input and uses the faster LP backend on that input. `known_alpi` records the 16-input observed-total control, using the mean of per-input medians. |
-| Archive reuse | `cache` records each of the three measurements of the same 128 WMCS requests in each cache condition. The median is taken across full batches. A populated cache still checks certificates against the corresponding requests. |
-| Input scaling (Figure 4 and distinct inputs) | `equivalent` preserves the trial duration and decision route for equivalent window and bin expansions. Take the geometric mean of per-input medians and fit log time against log expansion. `scaling` records all three trials for each measured configuration of distinct windows and bins. Use linear interpolation for P95. The `threshold_stress` records contain all three trials at each tested offset and answer for the 12 ALPI inputs. Compute P95 over per-input medians and mean exact-check time over all trials in the cohort. |
-| Support precision | `precision` records three independent checker timings for each candidate encoding of the 36 positive ALPI near-threshold settings. The checker receives a finished certificate, with the tangent point fixed across encodings. Recompute acceptance counts and medians on matched accepted inputs. |
-| Integer evaluation | `integer_small` preserves the enumeration and search summaries. `integer_large` preserves the archive controls, including reuse of real-valued positive proofs and integer allocations recovered by rounding. |
-| Screening (Table 9 and exact pair diagnostic) | `screening` records the three trials for each variant. Use the inverse sampling fractions in `weights` for the mean, P95, and solver use. `pairs` gives tested two-window outcomes from a separate fixed diagnostic. |
+The file records nanoseconds and JSON bytes per input. Sizes exclude the histograms and trailing newline. Exclude the single undecided row, then compute the median and nearest-rank 95th percentile over all answers. Divide by 1,000,000 for milliseconds or 1,024 for KiB. The [integer experiment](../../docs/INTEGER_DOMAIN.md) uses a separate population.
 
-The named record groups are keys in `evidence/records.json.gz`. The saved wall-clock times describe the paper environment.
+## Q3 · Scalability
 
-## Run a fresh example
+- [Figure 4](evidence/latency.csv.gz) uses all 120 Eurostat inputs and 128 distinct inputs sampled without replacement in each other scenario (seed 20261222), giving 888 inputs per engine. CoCert uses Screen. The four baselines are Adaptive LP (HiGHS and Gurobi) and Symb-SMT (Z3 and cvc5), all without Screen. Count timeouts as 10,000 ms and interpolate the 95th percentile linearly. Divide the smallest baseline median by the CoCert median within each scenario.
+- [Table 6](evidence/ablation.csv.gz) uses the same 888 inputs with Screen off and on. Take the median of three trials per input, then the median across inputs. Of the 888, 33 have an empty boundary, Screen resolves another 774 and 81 require a solver. All four methods use the same screening procedure in the On columns. The SOCP and direct QP use Clarabel.
+- [Figure 5](evidence/scaling.csv.gz) varies the number of window pairs at 32 bins and the number of bins at eight pairs. The sweeps overlap at (8, 32). Each size has four groups of 16 inputs, covering both decisions with and without a solver. For each input, select the trial with the median total time and retain its stage times. Plot the medians over 16 inputs per size for shifts requiring Solve (`joint_shift`). The `proof_ms` column combines recovery and verification. The `positive_pairs` column counts nonzero weights in the first sweep.
 
-The [quick start](../../README.md#solve-and-verify-a-query) solves and verifies a bundled query with the numerical implementation. To run a derived measured-data example, use this command from the repository root:
+## Scope of the replay
 
-```sh
-uv run --frozen --python 3.11 cocert solve examples/real-small.jsonl --output runs/review-real-small.jsonl
-```
-
-To acquire the original data, follow the [PdMData setup and dataset IDs](../../docs/DATA.md#download-the-source-data). Use the frozen WMCS snapshots for the monitoring runs.
-
-The published commands can replay the saved aggregates and solve the bundled queries. Fresh dataset-wide measurements also require the frozen query cohorts, fine-reference records, and retained archives. The proprietary LP comparison additionally requires Gurobi with a license. [Full-run data requirements](../../docs/DATA.md#inputs-for-full-runs)
+The package includes the query engine, example certificates, scenario summaries and timing records. The command checks the reported aggregates. It does not solve all 310,560 requests or repeat the timing runs. To run new queries, see [input construction](../../docs/FORMATS.md). Repeating the complete experiments requires the [source datasets and schedules](../../docs/DATA.md), full query and reference records, and the measurement drivers for cvc5, direct QP, shared screening and synthetic scaling.

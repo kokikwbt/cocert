@@ -6,7 +6,7 @@ This checker never runs branch-and-bound or the resource-allocation optimizer.
 from fractions import Fraction as F
 import hashlib
 import json
-from .queries import thresholds
+from .queries import parse_rational, thresholds
 
 
 def verify(q, p, *, epsilon=None, total=None):
@@ -28,7 +28,7 @@ def verify(q, p, *, epsilon=None, total=None):
             json.dumps([A, B, C], separators=(",", ":")).encode()
         ).hexdigest()
     )
-    es = list(map(F, p["epsilon"]))
+    es = list(map(parse_rational, p["epsilon"]))
     assert len(es) == len(A) and min(es) >= 0
     if epsilon is not None:
         assert es == thresholds(epsilon, len(A)), "Proof/threshold mismatch"

@@ -1,4 +1,4 @@
-"""Certified queries with one tolerance per scale and optional known split total."""
+"""Certified queries with one tolerance per window pair and an optional split total."""
 
 from decimal import Decimal, localcontext
 from fractions import Fraction as F
@@ -14,6 +14,8 @@ from .queries import (
     fraction_arrays,
     normalize,
     numeric_arrays,
+    parse_rational,
+    rational_text,
     rounded_threshold,
     split_total,
     thresholds,
@@ -140,8 +142,8 @@ def support(A, B, C, es, total, r, den):
                 )
     p = dict(
         kind="support",
-        weights=list(map(str, w)),
-        alpha=[list(map(str, r)) for r in als],
+        weights=list(map(rational_text, w)),
+        alpha=[list(map(rational_text, r)) for r in als],
     )
     if total is not None:
         remaining = total
@@ -157,8 +159,8 @@ def support(A, B, C, es, total, r, den):
             - Q * s * s
             + sum(b * min(F(0), g + 2 * Q * s) for b, g in zip(B, grad))
         )
-        p["tangent_total"] = str(s)
-    p["bound"] = str(bound)
+        p["tangent_total"] = rational_text(s)
+    p["bound"] = rational_text(bound)
     return p if bound > 0 else None
 
 
@@ -168,7 +170,7 @@ def decide(q, epsilon, total=None, singles=None):
     es = thresholds(epsilon, len(A))
     total = split_total(total, B)
     common = dict(
-        epsilon=list(map(str, es)), total=None if total is None else str(total)
+        epsilon=list(map(rational_text, es)), total=None if total is None else rational_text(total)
     )
     if singles is None:
         singles = [
@@ -179,22 +181,22 @@ def decide(q, epsilon, total=None, singles=None):
             )
             for a, c in zip(A, C)
         ]
-    sep = any(F(s["value"]) > e for s, e in zip(singles, es))
+    sep = any(parse_rational(s["value"]) > e for s, e in zip(singles, es))
     if sep:
-        k = next(k for k, (s, e) in enumerate(zip(singles, es)) if F(s["value"]) > e)
+        k = next(k for k, (s, e) in enumerate(zip(singles, es)) if parse_rational(s["value"]) > e)
         p = dict(
             common,
             kind="single",
             scale=k,
-            value=str(singles[k]["value"]),
-            allocation=list(map(str, singles[k]["allocation"])),
+            value=rational_text(singles[k]["value"]),
+            allocation=list(map(rational_text, singles[k]["allocation"])),
         )
         if verify(q, p, epsilon=es, total=total) is not True:
             raise AssertionError("Positive status/proof mismatch")
         return dict(status="positive", separate=True, stage="single", proof=p)
 
     def feasible(x):
-        p = dict(common, kind="feasible", allocation=list(map(str, x)))
+        p = dict(common, kind="feasible", allocation=list(map(rational_text, x)))
         try:
             if verify(q, p, epsilon=es, total=total) is not False:
                 raise AssertionError("Negative status/proof mismatch")

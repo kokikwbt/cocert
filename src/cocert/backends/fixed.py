@@ -1,4 +1,4 @@
-"""Standard sparse LP for shared multiscale TV with a known cut mass."""
+"""Sparse TV linear program for window pairs with a known split total."""
 
 import numpy as np
 from scipy import sparse

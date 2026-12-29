@@ -1,33 +1,21 @@
-# Real mass and integer histories
+# Integer splits
 
-CoCert solves a real-valued completion problem. A positive certificate excludes every real allocation and therefore every integer history. A negative certificate witnesses a real allocation. Integer compatibility must be checked separately when indivisible observations are required.
+CoCert permits fractional counts, so any shift it certifies must also hold for integer splits. A fractional split that keeps every pair within the threshold may have no integer counterpart. Proposition 5 explains why checking integer compatibility can be expensive when the numbers of bins and window pairs both vary.
 
-The constructed `examples/integer-gap.jsonl` has a common real allocation `(5/11,6/11)` whose maximum TV is `1/11`. The four integer allocations have maximum TV `10/99, 1/6, 1/5, 10/99`. At threshold `1/10`, the real query is negative while every integer history changes.
+## A two-bin example
 
-Run the independent enumeration without installing the package:
-
-```sh
-python -B -I -S scripts/audit_integer.py examples/integer-gap.jsonl
-```
-
-The script accepts count-only query JSONL and reports an exact optimum for all inputs with integral A/B/C, boundary total at most 20, and at most 100,000 allocations. Larger inputs are reported as ineligible, never treated as compatible. Enumeration runs to completion even if a low-change allocation is found.
-
-The paper applies input-only eligibility to all original primary queries and the disjoint native monitoring period. It separately reports real negatives, integer-compatible negatives, and integer-only changes. This bundled two-bin example checks the interpretation and algorithm. It does not reproduce the empirical cohort from an example alone.
-
-`examples/retained-example.json` contains the six cumulative checkpoints and two retained windows behind the same constructed query. Their binwise differences reproduce A/B/C. The following command checks archive monotonicity, reconstructs both windows, binds the exact negative proof to the reconstructed counts, and uses no solver or installed dependencies:
+In [this query](../examples/integer-gap.jsonl), the split `(5/11, 6/11)` gives a maximum TV of `1/11`. All four integer splits exceed `1/10`. From the repository root, verify the fractional answer from the checkpoints, enumerate the integer splits, then generate and check an integer certificate.
 
 ```sh
-python -B -I -S scripts/verify_archive_example.py
+python3 -I -S scripts/verify_archive_example.py
+python3 -I -S scripts/audit_integer.py examples/integer-gap.jsonl
+python3 -I -S scripts/integer_query.py examples/integer-gap.jsonl --epsilon 1/10 --max-nodes 2048 --max-total-slices 1024
 ```
 
-The example is constructed and is labeled as such. It illustrates a complete archive-to-certificate path independently of empirical provider data.
+Enumeration is for small inputs. The [integer solver](../src/cocert/integer.py) searches over split totals and integer ranges. A negative proof provides a feasible integer split. A positive proof covers every candidate range. The [checker](../src/cocert/verify_integer.py) verifies the proof independently. Exhausting a search budget yields `undecided`.
 
-## Exact integer certificates
+## Section 6.3.3
 
-The optional integer processor searches fixed-total integer boxes and emits a coverage tree for positives or one integer allocation for negatives:
+The paper tested 30,228 inputs with a feasible real split, supplying the split total when available and counting distinct totals separately. The experiment excludes Scania because its counts can be fractional. The search certified 36 additional shifts, found 30,138 integer witnesses and left 54 inputs undecided.
 
-```sh
-python -B -I -S scripts/integer_query.py examples/integer-gap.jsonl --epsilon 1/10
-```
-
-It uses no installed dependencies. The independent checker validates every leaf by a discrete exchange condition and checks all splits and total slices. It performs no search. Call `verify(query, proof, epsilon=..., total=...)` with the requested threshold and externally supplied total; omitting `total` checks an unknown-total request. The CLI supplies both arguments automatically. Node or total-slice budget exhaustion returns `undecided`. Worst-case search and proof size can be exponential. The bounded-count experiment resolves all 215,592 reference decisions, with a maximum of 21 nodes. These figures describe the tested cohort, not a general complexity guarantee. Integer processing and exact checkers require Python with assertions enabled.
+For this experiment the Python API received the real witness as `candidate`, with `max_nodes=2048` and `max_total_slices=1024`. The CLI example above uses the same limits on a constructed query. Supply known totals separately as described in the [input guide](FORMATS.md).

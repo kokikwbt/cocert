@@ -3,7 +3,7 @@
   "files": [
     {
       "file": "evaluation/vldb/evidence/reproduce.py",
-      "sha256": "075af7f86c1efb7d8e21988b53002800bc68f823f51f57a7bcdb0276a1d29657"
+      "sha256": "bbeece6b5a4ecc44ef15ac455e9d6ebfcfa6c2e7a09b6db8a2b9a37a087bf152"
     },
     {
       "file": "scripts/audit_integer.py",
@@ -27,7 +27,7 @@
     },
     {
       "file": "scripts/package_release.py",
-      "sha256": "f6208f2f822b985b8c24330f9fb7efbf44503b75267ab3103f96554e4c0f9e2c"
+      "sha256": "a63a0e23257f0bb9b4cdf0dfcffec006b6255e5e11bfefce32b250d37817525f"
     },
     {
       "file": "scripts/verify_archive_example.py",
@@ -43,7 +43,7 @@
     },
     {
       "file": "src/cocert/_certificate.py",
-      "sha256": "489b224be721b5719ad1f6cd186170d53e30791950c4d5f05a774345c02050e7"
+      "sha256": "2c9cc5f9cfc4a7a8dc25be1c3d181989a0e9061be4876d8cce680284fd272fa4"
     },
     {
       "file": "src/cocert/_facets.py",
@@ -55,23 +55,23 @@
     },
     {
       "file": "src/cocert/_screen.py",
-      "sha256": "8f263583bf4cc14a0e78acf18e3b9c4db9a5e7887cafc8bf92b418c214ba5186"
+      "sha256": "23c83cf3e787dba2d4c64641a2dba8ca42e88ab1b392e4724a4c5c901c9e8818"
     },
     {
       "file": "src/cocert/_split.py",
-      "sha256": "aef754d0f5d5c614ca17065e49bc793159a12fc764498402acb8ded49cf68c53"
+      "sha256": "4fc9c54a54faef43e1b84a5bb525cb6d440a2006a73e12313636ecac4c3a8629"
     },
     {
       "file": "src/cocert/_verify_known.py",
-      "sha256": "69336912699cd377647a7e2e4b41465e51f816d5b27e83baa06d327c14256bf9"
+      "sha256": "83d42bf906cf3c20ab618d1abca795107c558e8a5b646f4e53a5d6dd1b197a54"
     },
     {
       "file": "src/cocert/_verify_unknown.py",
-      "sha256": "5eadd36b7f0e34ebc0a66e01be45dc7afb50bb9c09d0b18da40e1c356ab96b82"
+      "sha256": "faef36c8f4b87c6b6285713b86ba46d0bdfee7f166e655ea3daac0a2ebb12a46"
     },
     {
       "file": "src/cocert/api.py",
-      "sha256": "3b79c79e2955d8d564409648459acf4a6aec38ec90c77290cd2b1e87af4f1ac0"
+      "sha256": "7e0070d603eb20f020204a87efbb9516178abc393da3ddb3d94ec50b01e5f121"
     },
     {
       "file": "src/cocert/archive.py",
@@ -83,7 +83,7 @@
     },
     {
       "file": "src/cocert/backends/conic.py",
-      "sha256": "4a0af4393ba6a71dbf20649815d11332e3b050b8170c1ab1cedd12116fa0750e"
+      "sha256": "6b3ace03650c6678430f44e2e64aff56f32ff9272ac861b1e5d89689950bb8a9"
     },
     {
       "file": "src/cocert/backends/decision.py",
@@ -91,11 +91,11 @@
     },
     {
       "file": "src/cocert/backends/fixed.py",
-      "sha256": "a5b4cfcb49d2deef7fdae76aa90521350fdb084f31cdc0527c0dfbff49c8e3c9"
+      "sha256": "6acc833258a515c472f76c8d2bda5ada8e475e3aed24df22c5129d22c9ed0645"
     },
     {
       "file": "src/cocert/backends/fixed_certificates.py",
-      "sha256": "8e1f63a1a6993325873bb9a0b784c0c356e3bdba36b238bd9365e5f5167b9004"
+      "sha256": "de162a19f3dc76d45af2b1494683ba6d018162b7a127052ae0dc620f9a9aa745"
     },
     {
       "file": "src/cocert/backends/full.py",
@@ -119,7 +119,7 @@
     },
     {
       "file": "src/cocert/baselines/midpoint.py",
-      "sha256": "e50286c2594441b9b4b3f6283021c46eb2ed47012194376357537334d01042b9"
+      "sha256": "0754de65a8b9eeff949fbf1774b4076be28608c1d4e5bf927cc588ab0d93a17b"
     },
     {
       "file": "src/cocert/baselines/recent/__init__.py",
@@ -191,19 +191,19 @@
     },
     {
       "file": "src/cocert/cli.py",
-      "sha256": "ba96d5a84c090aa7c2fbef4529bfed7fcfbc49ff7aa3a6df631b7fe30a9e8db3"
+      "sha256": "f908deaee4982e7b384cf3a706da2583ca0b138b9424afbd32118a09cc952806"
     },
     {
       "file": "src/cocert/comparison.py",
-      "sha256": "851a3f60cb031c31463ebef5cf2f0e997649e7063f766c360a84d4f3bf5814e8"
+      "sha256": "f9161b0cef9b7a7397fc8f75125c9c909942fe2f84bb79335e4a551704639a8c"
     },
     {
       "file": "src/cocert/configuration.py",
-      "sha256": "58f67180e523b77db9f19dc7f2b4ac6b741821df8f7b8c9a46838802e63801e2"
+      "sha256": "75f72b34762e649d038409a9dc798b629e631c1ad00555a90bc676a3b27f8983"
     },
     {
       "file": "src/cocert/integer.py",
-      "sha256": "ace113faf7612cd36e591685a0d3d2cdd964b7666a0adb0b5127b0cf6a860835"
+      "sha256": "f9a9911b3e06ba8c7b475dd63dedc521d4016d0329a1ec8cb06def120daf0643"
     },
     {
       "file": "src/cocert/io.py",
@@ -215,7 +215,7 @@
     },
     {
       "file": "src/cocert/queries.py",
-      "sha256": "546b46814c172e6143aa876d46e7f0abe5c50ed29dd63ba1c68b630fe6021f26"
+      "sha256": "e75a98b910658fa8ece2c3b403cf1fafab121f6c99c969346599c94a8ef561ad"
     },
     {
       "file": "src/cocert/runs.py",
@@ -223,23 +223,23 @@
     },
     {
       "file": "src/cocert/verification.py",
-      "sha256": "672feb34de7f236bab4c64dd95d8f54a9c6c063a56870d8e7915df6570e778c6"
+      "sha256": "e0c810c8b1a7fa1f197e37ceb34bbf1e654ae07e1ab0b5d40e94d485c7a7c2f5"
     },
     {
       "file": "src/cocert/verify_integer.py",
-      "sha256": "03e710ee640830071d25f6c3dd56e3ee19d16cfdee69f3c93fe41e97559a8b82"
+      "sha256": "8975c19bc42e9959a148f10a77f7675cfda70e8b9bd51a1e07e26f0a2121177e"
     },
     {
       "file": "src/cocert/verify_window_thresholds.py",
-      "sha256": "20a5a25c8e38e73fa060e83b6a32732298f2cbc020a1818b496bb11c5557984b"
+      "sha256": "09040990f6df120be93cd3b108de0c4d3c20612028da13d6360d3ba2c7f0fb06"
     },
     {
       "file": "src/cocert/window_thresholds.py",
-      "sha256": "68bb7f6dd2bf6a8792eb83f6f9b5c5d2a5124aa93c109542918f29b31353e2f1"
+      "sha256": "9b7886c06f52114426e42a0e89151607ffd37efd1a9c9cde146f57bc299bfb87"
     },
     {
       "file": "tests/test_contracts.py",
-      "sha256": "ff059f424542d15576856be4ef6f4cbf5d00be15f2ca0837b72e4bb5c269c9b8"
+      "sha256": "81fe4fceee376550c383aaae55c8db9c02121138e9f625f50372ca497b2ecb1e"
     },
     {
       "file": "tests/test_integer_certificates.py",
@@ -251,7 +251,7 @@
     },
     {
       "file": "tests/test_packaging.py",
-      "sha256": "0539c1aef30bcf644667b08a1571508e94cc57b27c81321e25847c5d31172d94"
+      "sha256": "393e98abb92295c5c09e7c5a320e248214f08711d4858dfd03a5744df6452f3a"
     },
     {
       "file": "tests/test_pair_screen.py",
@@ -259,11 +259,11 @@
     },
     {
       "file": "tests/test_paper_contracts.py",
-      "sha256": "54cb85ecaaf4f9fe0dc87e5a77e1d313affe6d6e508a10169266d766b968f9bd"
+      "sha256": "666fac2be930fa2654c202697bde3006abfb2949a0b59f4ae31729ef9a55d62a"
     },
     {
       "file": "tests/test_paper_features.py",
-      "sha256": "08d04dae6903e3c8a98f365cfbd5ae716db66b2ab9bec911638dab157e17c1f1"
+      "sha256": "f97352e38bce5e89e459ce347d20dc17c1798bb31ce018244c969054a05c419c"
     },
     {
       "file": "tests/test_policy_benchmark.py",

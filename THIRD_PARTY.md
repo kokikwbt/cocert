@@ -1,27 +1,20 @@
 # Sources and attribution
 
-## Bundled derived data
+## Derived examples
 
-The five records in `examples/real-small.jsonl` and their proofs are derived from the following datasets. The source data were transformed into cumulative histograms and differenced into retained cores A/C and a boundary histogram B. Fine observations and allocations are not included. Selection and identifiers are recorded in `examples/real-small-provenance.json`.
+[Figure 1](examples/metropt2.jsonl) uses MetroPT2 TP3 readings on 13 July 2022. We grouped readings below 7 bar and at least 7 bar into ten-minute intervals around 19:43 and retained the bin counts. [Event time source](https://link.springer.com/article/10.1007/s41060-026-01039-3)
+
+The [five additional examples](examples/real-small.jsonl) contain histogram differences from ALPI, HydSys and MetroPT2. These small inputs test the interface. The [example inventory](examples/real-small-provenance.json) identifies the records, and the [evaluation data guide](docs/DATA.md) identifies the six datasets in the paper.
 
 - **ALARM LOGS IN PACKAGING INDUSTRY (ALPI), version 1**, Davide Dalle Pezze, Diego Tosato, Chiara Masiero, Gian Antonio Susto, and Alessandro Beghi (2021). [Provider](https://data.mendeley.com/datasets/4nhx2x67cd/1). [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Condition Monitoring of Hydraulic Systems**, Nikolai Helwig, Eliseo Pignanelli, and Andreas Schütze (2015), UCI Machine Learning Repository. [Provider](https://archive.ics.uci.edu/dataset/447/condition+monitoring+of+hydraulic+systems). [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **MetroPT2: A Benchmark dataset for predictive maintenance (V2)**, Bruno Veloso, João Gama, Rita Ribeiro, and Pedro Pereira (2022), Zenodo. [Provider](https://zenodo.org/records/7766691). [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-These dataset licenses apply to the bundled derived examples independently of the implementation license.
+## Comparison methods
 
-`evaluation/vldb/evidence/wmcs-audit.json` contains eight retained counter snapshots from [Wikimedia Cloud VPS managed monitoring](https://wikitech.wikimedia.org/wiki/Help:Cloud_VPS_managed_monitoring). The record identifies the source metric, intervals, and bin boundaries used to construct the audit query.
+- [AU-DB](src/cocert/baselines/audb.py) adapts the attribute bounds of Feng et al., *Efficient Uncertainty Tracking for Complex Queries with Attribute-level Bounds* (SIGMOD 2021). AU-DB+ is our modification for absolute differences.
+- [Density band](src/cocert/baselines/density.py) uses probability bounds with normalization, following Fauß and Zoubir, *On the Minimization of Convex Functionals of Probability Distributions Under Band Constraints* (IEEE Transactions on Signal Processing, 2018).
+- [Symb-SMT](src/cocert/baselines/symbolic.py) encodes shared counts in Z3, inspired by the symbolic comparison in [Feng et al., PVLDB 2023](https://www.vldb.org/pvldb/vol16/p1346-feng.pdf). It checks rational satisfying splits directly. It does not produce a portable CoCert proof of unsatisfiability.
+- The [additional TV adapters](docs/RECENT_BASELINES.md) include formulations based on [Eris](https://link.springer.com/article/10.1007/s00778-023-00810-3) and [Kallus et al.](https://arxiv.org/abs/1906.00285).
 
-## Independent mathematical adapters
-
-AU-DB/AU-DB+ (`baselines/audb.py`) adapt attribute-range arithmetic from Feng et al., *Uncertainty Annotated Databases: A Lightweight Approach for Approximating Certain Answers*, SIGMOD 2021, and subsequent AU-DB work. They are independent implementations for the TV query, rather than a port of the authors' database system. AU-DB+ uses an explicit nonnegative absolute-value tightening.
-
-Density-band (`baselines/density.py`) uses marginal probability ranges and normalized density-band TV bounds, following Fauss and Zoubir, *Old Bands, New Tracks—Revisiting the Band Model for Robust Hypothesis Testing*, IEEE TSP 2018. No third-party source is copied. Interval and Separate are mathematical reference relaxations.
-
-SMT (`baselines/symbolic.py`) independently encodes the shared-variable TV decision using Z3, motivated by the Symb comparison in Feng et al., PVLDB 2023. It is not the original ranking/top-k implementation. Rational SAT allocations are checked directly; UNSAT proofs are not translated into the CoCert portable proof format.
-
-## Python libraries and project code
-
-NumPy, SciPy, Clarabel, Polars, Z3 and pytest are installed from their own distributions, which carry their respective licenses. No installed library binaries are bundled. Exact versions and distribution hashes are recorded in `uv.lock`.
-
-The CoCert implementation and documentation are licensed under the [MIT License](LICENSE). The dataset licenses above apply to the derived examples. Installed dependencies retain their own licenses.
+The implementation and documentation use the [MIT License](LICENSE). Provider terms apply to the derived data. [Dependencies](docs/DEPENDENCIES.md) retain their own licenses.

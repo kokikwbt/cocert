@@ -1,10 +1,8 @@
-"""Execution configurations for the same shared-completion query.
+"""Execution options for the same distribution shift query.
 
-cocert: Algorithm 1, screening followed by sparse SOCP.
-cocert-facets: screening followed by the optional eight-round facet fallback.
-facets/full/decision: solver-only paths for computational comparisons.
-simple-filter/sharp-filter: screening controls in the runtime comparison.
-These choices do not change the completion model or proof contract.
+Algorithm 1 uses screening and a sparse SOCP for unknown totals, or a
+fixed-total LP for known totals. The other options isolate solver and
+screening components for local comparisons.
 """
 
 METHODS = (

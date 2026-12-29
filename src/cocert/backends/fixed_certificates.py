@@ -1,6 +1,7 @@
 """Rational allocations and lower bounds for the known-total LP."""
 
 from fractions import Fraction as F
+from ..queries import rational_text
 
 
 def window_totals(a, boundary_mass, c, total):
@@ -100,7 +101,7 @@ def rational_lp_candidates(A, b, C, total, solution, *, totals=None, boundary_ma
     return dict(
         lower=lower,
         upper=upper,
-        allocation=list(map(str, x)),
-        weights=list(map(str, weights)),
-        alpha=[list(map(str, row)) for row in alpha],
+        allocation=list(map(rational_text, x)),
+        weights=list(map(rational_text, weights)),
+        alpha=[list(map(rational_text, row)) for row in alpha],
     )

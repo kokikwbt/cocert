@@ -1,28 +1,147 @@
 {
-  "schema": 2,
-  "queries": 66952,
-  "datasets": {
-    "alpi": 5328,
-    "care": 4731,
-    "hydsys": 1536,
-    "metro": 3717,
-    "oyicd": 3072,
-    "scania": 12118,
-    "wmcs": 34564,
-    "xjtu_sy": 1886
-  },
+  "extensions": [
+    1,
+    2,
+    4
+  ],
+  "epsilon": "1/10",
   "scenarios": {
-    "ALPI": 5328,
-    "CARE": 4731,
-    "HydSys-PS6": 1536,
-    "MetroPT2": 3717,
-    "OYICD-FS": 1536,
-    "OYICD-LE": 1536,
-    "Scania": 12118,
-    "WMCS": 34564,
-    "XJTU-SY": 1886
-  },
-  "file": "main-unknown.jsonl.gz",
-  "sha256": "ec5982ff44c3f47ef5b74e7cf3ec42f8bb82993bba9728d0e87fdaefec0da972",
-  "note": "Inventory of the current scoped query pack; complete counts are not bundled"
+    "Chicago Crimes": {
+      "checkpoints": "8 days",
+      "requests": 528,
+      "distinct": 528,
+      "nine_pairs": 528,
+      "reference_positives": 420,
+      "without_solver": 505,
+      "shared_screened": 0,
+      "undecided": 0,
+      "without_total": {
+        "separate": 82,
+        "cocert": 86
+      },
+      "integer": {
+        "negative": 441,
+        "undecided": 1
+      }
+    },
+    "Eurostat": {
+      "checkpoints": "1 week",
+      "requests": 120,
+      "distinct": 120,
+      "nine_pairs": 120,
+      "reference_positives": null,
+      "without_solver": 119,
+      "shared_screened": 0,
+      "undecided": 0,
+      "without_total": {
+        "separate": 0,
+        "cocert": 0
+      },
+      "integer": {
+        "negative": 120
+      }
+    },
+    "HydSys-PS6": {
+      "checkpoints": "3 s",
+      "requests": 39690,
+      "distinct": 33809,
+      "nine_pairs": 26460,
+      "reference_positives": 18482,
+      "without_solver": 36666,
+      "shared_screened": 1197,
+      "undecided": 0,
+      "without_total": {
+        "separate": 4872,
+        "cocert": 7793
+      },
+      "with_total": {
+        "separate": 7361,
+        "cocert": 9503
+      },
+      "integer": {
+        "negative": 24282,
+        "positive": 25
+      }
+    },
+    "MetroPT2": {
+      "checkpoints": "750 readings",
+      "requests": 5622,
+      "distinct": 5590,
+      "nine_pairs": 5385,
+      "reference_positives": 5559,
+      "without_solver": 5142,
+      "shared_screened": 244,
+      "undecided": 0,
+      "without_total": {
+        "separate": 4722,
+        "cocert": 5361
+      },
+      "with_total": {
+        "separate": 5355,
+        "cocert": 5479
+      },
+      "integer": {
+        "negative": 143
+      }
+    },
+    "OYICD-FS": {
+      "checkpoints": "0.512 s",
+      "requests": 7266,
+      "distinct": 7264,
+      "nine_pairs": 4152,
+      "reference_positives": 7207,
+      "without_solver": 6857,
+      "shared_screened": 726,
+      "undecided": 0,
+      "without_total": {
+        "separate": 5813,
+        "cocert": 6857
+      },
+      "with_total": {
+        "separate": 6674,
+        "cocert": 7033
+      },
+      "integer": {
+        "negative": 226,
+        "positive": 5
+      }
+    },
+    "OYICD-LE": {
+      "checkpoints": "0.512 s",
+      "requests": 7266,
+      "distinct": 7266,
+      "nine_pairs": 4152,
+      "reference_positives": 6894,
+      "without_solver": 5415,
+      "shared_screened": 52,
+      "undecided": 1,
+      "without_total": {
+        "separate": 576,
+        "cocert": 1537
+      },
+      "with_total": {
+        "separate": 1704,
+        "cocert": 2281
+      },
+      "integer": {
+        "negative": 4926,
+        "positive": 6,
+        "undecided": 53
+      }
+    },
+    "Scania": {
+      "checkpoints": "4 readouts",
+      "requests": 250068,
+      "distinct": 250068,
+      "nine_pairs": 111674,
+      "reference_positives": 73592,
+      "without_solver": 240542,
+      "shared_screened": 864,
+      "undecided": 0,
+      "without_total": {
+        "separate": 10575,
+        "cocert": 15929
+      }
+    }
+  }
 }

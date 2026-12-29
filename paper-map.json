@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "purpose": "Explicit allowlist of submission Python files and their paper roles",
+  "purpose": "Source files for the CoCert paper and optional tools",
   "components": [
     {
       "name": "Query interface",
-      "paper": "Problem Formulation and Proposed Method",
+      "paper": "Section 3, Problem 1 and Algorithm 1",
       "files": [
         "src/cocert/__init__.py",
         "src/cocert/api.py",
@@ -13,8 +13,8 @@
       ]
     },
     {
-      "name": "Algorithm 1 screening and exact single-window minima",
-      "paper": "Algorithm: Query Execution",
+      "name": "Screen, Refine and PairScreen",
+      "paper": "Section 5.1, Algorithm 1",
       "files": [
         "src/cocert/_screen.py",
         "src/cocert/_histogram.py",
@@ -22,8 +22,8 @@
       ]
     },
     {
-      "name": "Convex solvers and computational controls",
-      "paper": "Proposed Method: Convex Reformulation; Algorithm; Experiments: Scalability",
+      "name": "SOCP, fixed-total LP and optional solver controls",
+      "paper": "Sections 3.1 and 4.2, Theorem 2 and Algorithm 1",
       "files": [
         "src/cocert/_facets.py",
         "src/cocert/backends/__init__.py",
@@ -35,8 +35,8 @@
       ]
     },
     {
-      "name": "Rational certificate recovery and independent checking",
-      "paper": "Proposed Method: Verification",
+      "name": "Certificate recovery and exact verification",
+      "paper": "Section 4.3, Theorem 3 and Algorithm 1",
       "files": [
         "src/cocert/_certificate.py",
         "src/cocert/verification.py",
@@ -46,8 +46,8 @@
       ]
     },
     {
-      "name": "Six-strategy coverage comparison",
-      "paper": "Experiments: Certification Coverage",
+      "name": "Independent comparisons and shared splits",
+      "paper": "Section 6.2, Q1 and Figure 3",
       "files": [
         "src/cocert/comparison.py",
         "src/cocert/baselines/__init__.py",
@@ -56,8 +56,8 @@
       ]
     },
     {
-      "name": "Symbolic feasibility comparison",
-      "paper": "Experiments: shared-query correctness and budgeted SMT comparisons",
+      "name": "Symb-SMT with Z3",
+      "paper": "Section 6.4, Q3 and Figure 4",
       "files": [
         "src/cocert/baselines/symbolic.py",
         "src/cocert/baselines/symbolic_isolation.py"
@@ -65,14 +65,14 @@
     },
     {
       "name": "Midpoint contrast",
-      "paper": "Experiments: Audit Evidence",
+      "paper": "Optional diagnostic",
       "files": [
         "src/cocert/baselines/midpoint.py"
       ]
     },
     {
-      "name": "Integer histories and exhaustive audit",
-      "paper": "Algorithm: Integer Counts; Experiments: Sharing Conditions and Verification",
+      "name": "Integer splits and enumeration",
+      "paper": "Proposition 5 and Section 6.3.3",
       "files": [
         "src/cocert/integer.py",
         "src/cocert/verify_integer.py",
@@ -81,8 +81,8 @@
       ]
     },
     {
-      "name": "Count-aware thresholds and supplied-block contract",
-      "paper": "Proposed Method: Population Comparisons; Experiments: Guarantee Scope",
+      "name": "Pair-specific thresholds",
+      "paper": "Optional sampling models",
       "files": [
         "src/cocert/paired_calibration.py",
         "src/cocert/window_thresholds.py",
@@ -90,8 +90,8 @@
       ]
     },
     {
-      "name": "Retained archive adapter",
-      "paper": "Algorithm: Query Processing; Experiments: archive runtime",
+      "name": "Checkpoint conversion",
+      "paper": "Section 3, cumulative histograms and boundary counts",
       "files": [
         "src/cocert/archive.py",
         "scripts/construct_queries.py",
@@ -99,8 +99,8 @@
       ]
     },
     {
-      "name": "Artifact commands, run records and upload boundary",
-      "paper": "Execution support for Experiments",
+      "name": "CLI, run records and packaging",
+      "paper": "Example queries and verification",
       "files": [
         "src/cocert/cli.py",
         "src/cocert/runs.py",
@@ -110,8 +110,8 @@
       ]
     },
     {
-      "name": "Input/proof/packaging contract checks",
-      "paper": "Validation support for the submitted implementation",
+      "name": "Tests",
+      "paper": "Implementation and packaging checks",
       "files": [
         "tests/test_contracts.py",
         "tests/test_integer_certificates.py",
@@ -124,15 +124,15 @@
       ]
     },
     {
-      "name": "Fixed policy fresh-process benchmark",
-      "paper": "Experiments: Runtime and Screening Analysis",
+      "name": "Local benchmark",
+      "paper": "Optional timing on supplied queries",
       "files": [
         "scripts/benchmark_policy.py"
       ]
     },
     {
-      "name": "Recent TV comparison adapters",
-      "paper": "Experiments: Certification Coverage and Runtime",
+      "name": "TV comparison adapters",
+      "paper": "Table 1, Adaptive LP in Figure 4 and optional comparisons",
       "files": [
         "src/cocert/baselines/recent/__init__.py",
         "src/cocert/baselines/recent/density_bands/__init__.py",
@@ -153,15 +153,15 @@
       ]
     },
     {
-      "name": "Saved-certificate replay benchmark",
-      "paper": "Experiments: Verification, Certificate Replay",
+      "name": "Local certificate benchmark",
+      "paper": "Optional timing on supplied certificates",
       "files": [
         "scripts/benchmark_certificates.py"
       ]
     },
     {
-      "name": "VLDB evaluation record verification",
-      "paper": "Experiments: Certification Coverage, Verification, and Scalability",
+      "name": "Recompute the paper results",
+      "paper": "Figure 1, Figures 3–5 and Tables 3–6",
       "files": [
         "evaluation/vldb/evidence/reproduce.py"
       ]

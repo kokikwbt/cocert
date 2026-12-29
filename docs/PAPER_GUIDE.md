@@ -1,57 +1,32 @@
 # From the paper to the code
 
-## Main path
+A query asks whether **every** split of the boundary counts makes total variation (TV) exceed the threshold in **at least one** window pair. The pair that exceeds the threshold may depend on the split. The user chooses the comparison time. CoCert certifies an empirical shift and does not diagnose a fault.
 
-Read `queries.py` for the input boundary, then `api.Engine.query` for the complete decision path:
+## Query execution
 
-1. Validate A/B/C counts and any explicitly supplied split total.
-2. For an unknown total, run Algorithm 1 common-allocation and single-scale checks, then ranked paired certificates in `_screen.threshold`; unresolved inputs reach sparse SOCP. Facets are an explicit component control.
-3. Recover rational allocations or exclusion supports in `_certificate.certificate`.
-4. Check the certificate with `verification.verify`. A failed recovery returns `undecided`.
+The [Figure 1 example](../examples/metropt2.jsonl) compares two pairs of windows. The [input format](FORMATS.md) maps Problem 1 to [`Engine.query`](../src/cocert/api.py). Figure 2 and Algorithm 1 organize the computation into three stages.
 
-Known totals follow `_known_certificate` in `api.py`: exact single-window/feasible checks, then `backends/fixed.py`. Both information conditions bind proofs to the original counts. Inputs named `fine`, labels, or a hidden `total` in a query cannot supply information to this path.
-
-In numerical kernels, A[k] and C[k] are known cores, B is the shared boundary, x is its left allocation, s is sum(x), P[k] is A[k]+B+C[k], and W[k] is the pooled total. K and M denote windows and bins. These symbols match the paper rather than separate dataset conventions.
-
-## Algorithms and experiments
-
-| Paper item | Code | How to exercise it |
+| Stage | What it does | Implementation |
 | --- | --- | --- |
-| Proposition 1: strict sharing gain | `examples/sharing-gap.jsonl`, `comparison.py` | `cocert compare` reports Separate false and CoCert true at 0.1 |
-| Convex threshold query | `backends/conic.py`, `backends/full.py` | `cocert solve --method full` |
-| Exact certificates | `_certificate.py`, `_verify_unknown.py`, `_verify_known.py`, `verification.py` | `scripts/verify_offline.py` replays saved proofs without numerical packages |
-| Optional facet master | `_facets.py` | `--method facets` isolates solving; `--method cocert-facets` enables screening first |
-| Algorithm 1 | `_screen.py`, `_histogram.py`, `_split.py` | Default `--method cocert` |
-| Shared screening and conflicting-slope identity | `_screen.maximum_pair_support`, `_screen.ranked_pairs`, `api.Engine` | Default `Engine()` uses up to ten ranked pairs after preceding screens fail; `Engine(pair_scales=0)` is the ablation |
-| Read-only archive adapter | `archive.py`, `scripts/construct_queries.py` | Supply retained Parquet endpoints and an external request schedule |
-| Integer completion | `integer.py`, `verify_integer.py` | `scripts/integer_query.py` generates proofs; `scripts/audit_integer.py` independently enumerates small cases |
-| Threshold coverage methods | `comparison.py`, `baselines/audb.py`, `baselines/density.py` | `cocert compare`, with a totals file only when available |
-| Count-aware comparison | `window_thresholds.py`, `paired_calibration.py`, `verify_window_thresholds.py` | Use the two policies on identical queries and pass their per-window thresholds to `decide` |
-| Sampling contract | `paired_calibration.py` | Specify a known block size; independence/block length is not estimated from histograms |
-| Runtime controls | `configuration.py`, `backends/`, `runs.py` | `cocert benchmark --method ...`; manifests retain all repetitions and verified answer counts |
-| Symbolic comparison | `baselines/symbolic.py`, `baselines/symbolic_isolation.py` | Use `scripts/benchmark_policy.py --methods symbolic_smt`; the Python adapter accepts window-specific tolerances and integer variables |
-| Recent formulation comparisons | `baselines/recent/` | Minimum TV, Eris-LP, Conditional LP, Adaptive LP, and MMD-Miss. See [adapter contracts](RECENT_BASELINES.md). |
-| VLDB evaluation records | [`evaluation/vldb/`](../evaluation/vldb/) | Recompute reported results and replay the native WMCS certificate |
+| Screen | Try common splits, bound each pair separately, then look for conflicting requirements among pairs. | [Screen and PairScreen](../src/cocert/_screen.py), [Refine](../src/cocert/_histogram.py), [exact single-pair checks](../src/cocert/_split.py) |
+| Solve | For unresolved queries, use one three-dimensional second-order cone for all pairs. A supplied split total fixes the denominators and gives a linear program. | [SOCP in Theorem 2](../src/cocert/backends/conic.py), [fixed-total LP](../src/cocert/backends/fixed.py) |
+| Verify | Recover a rational split or a lower bound and check it against the original counts. An unresolved recovery returns `undecided`. | [Recovery](../src/cocert/_certificate.py), [fixed-total certificates](../src/cocert/backends/fixed_certificates.py), [verification in Theorem 3](../src/cocert/verification.py) |
 
-The sparse SOCP constraints are assembled once in `backends/conic.py`; the full and decision wrappers select its stopping rule. The runtime configurations answer one model. `full` solves the full SOCP; `decision` uses a threshold callback; `simple-filter` and `sharp-filter` isolate simpler screening controls. Default CoCert adds midpoint tangent bounds, scale ordering, and paired certificates gated by preceding checks. [execution-policy.json](../execution-policy.json) fixes the rank order, budget, and fallback. For known totals, all solver configurations use the same fixed-total LP, with early exact checks enabled for screened configurations.
+When the boundary is empty or the threshold is at least one, the engine checks the answer directly. For a known split total, it uses fixed-total checks before the LP. For an unknown total, PairScreen considers at most ten combinations among the five highest-ranked window pairs. The [execution policy](../execution-policy.json) specifies the order.
 
-## Count-aware example
+## Why sharing matters
 
-```python
-from cocert.paired_calibration import paired_calibrated
-from cocert.window_thresholds import decide
-from cocert.verify_window_thresholds import verify
+Run the nested example from Proposition 1 in the repository root.
 
-tolerances = paired_calibrated(query, effect="1/10", block_size=1)
-answer = decide(query, tolerances)
-if answer["proof"] is not None:
-    assert verify(query, answer["proof"], epsilon=tolerances) == (answer["status"] == "positive")
+```sh
+uv run --frozen cocert compare examples/sharing-gap.jsonl --output runs/comparison.jsonl
+cat runs/comparison.jsonl
 ```
 
-Use `window_thresholds.calibrated` for the subset-union control. Positive sampling interpretations require the stated sampling contract; otherwise these runs compare threshold sensitivity on the retained record.
+Each pair separately admits TV zero, so `bounds.separate` is `"0"`. The two pairs require incompatible splits. At the default threshold of 0.1, `certified.separate` is `false` and `certified.cocert` is `true`.
 
-For a known split count, pass the same `total` to the policy, `decide`, and `verify`. The integer checker likewise accepts `epsilon` and `total`. Omitting `total` checks an unknown-total request; a known-total proof is rejected. Both sampling policies require integral observation counts and round the complete threshold onto the declared rational grid.
+## Further reading
 
-## Contract checks
-
-`tests/test_paper_contracts.py` checks the conservation identity, tangent bound, integer optima, request/proof bindings, sampling inputs, and retained counters.
+- [Q1–Q3 and the saved results](../evaluation/vldb/README.md) · [Comparison methods](RECENT_BASELINES.md)
+- [Integer splits and Proposition 5](INTEGER_DOMAIN.md) · [Optional pair-specific thresholds](SAMPLING.md)
+- [File index](../paper-map.json) · [Implementation tests](../tests/)

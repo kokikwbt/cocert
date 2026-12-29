@@ -1,4 +1,4 @@
-"""Shared sparse construction and solution of the paper's single-cone query.
+"""Sparse formulation of the single-cone query in Theorem 2.
 
 Full SOCP and Decision SOCP have identical constraints and proof recovery.
 Only Decision SOCP permits the sign-based early termination callback.

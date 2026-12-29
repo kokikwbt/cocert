@@ -1,48 +1,46 @@
 # CoCert
 
-CoCert certifies empirical distribution contrasts from retained cumulative histograms. It requires one shared allocation of the unknown boundary counts across the requested windows and returns rational certificates that can be checked without a solver.
+**Certifying Distribution Shifts Across Temporal Scales from Cumulative Histograms**
 
-## Replay the paper results
+Can a distribution shift be established after the original timestamps have been discarded? CoCert (Common-split Certification) compares windows of different lengths around a time chosen by the user. Every comparison must split the same interval of counts at that time. CoCert can therefore certify a shift that independent comparisons miss.
 
-From this checkout, run the following with Python 3.9 or later.
+## Try Figure 1
 
-```sh
-python3 -I -S evaluation/vldb/evidence/reproduce.py --checker . --output runs/review-results.json
-```
+A MetroPT2 pressure trace contains 134 low readings and 471 other readings between 19:40 and 19:50. The two window pairs meet at 19:43. Each pair alone can explain the data with a difference of at most one percentage point in the fraction of low readings. No single split works for both pairs.
 
-The command reaggregates the saved certification, verification, and timing records. It also reconstructs the native WMCS query from retained checkpoints and checks its certificate using exact arithmetic. [Evaluation guide](evaluation/vldb/README.md)
-
-A successful run prints:
-
-```text
-WMCS certificate replayed.
-Paper result records checked.
-```
-
-## Solve and verify a query
-
-Install Python 3.11 and [uv](https://docs.astral.sh/uv/), then run:
+From the repository root, use Python 3.11 and [uv](https://docs.astral.sh/uv/) to solve this query and check its certificate.
 
 ```sh
 uv sync --frozen
-uv run --frozen cocert solve examples/sharing-gap.jsonl --output runs/sharing.jsonl
-uv run --frozen cocert verify examples/sharing-gap.jsonl runs/sharing.jsonl
-uv run --frozen cocert compare examples/sharing-gap.jsonl --output runs/comparison.jsonl
+uv run --frozen cocert solve examples/metropt2.jsonl --epsilon 1/100 --output runs/metropt2.jsonl
+uv run --frozen cocert verify examples/metropt2.jsonl runs/metropt2.jsonl --epsilon 1/100
 ```
 
-On this example, each window admits zero contrast independently, while every shared allocation exceeds TV 0.1 in at least one window. Use a new output path for each solve. [Query and certificate formats](docs/FORMATS.md)
-
-## Get the datasets
-
-The seven maintenance datasets use the external PdMData downloader in a separate Python environment. The data guide lists the commands, dataset IDs, and inputs required for a full rerun. [Data acquisition](docs/DATA.md#download-the-source-data)
-
-## Review the implementation
-
-The paper guide maps the shared solver, screening, and verification steps to source files. Optional dependencies enable the archive adapter and comparison engines. [Paper guide](docs/PAPER_GUIDE.md) · [Dependencies](docs/DEPENDENCIES.md)
+Expect one `positive` answer. Use a new output path for each solve. To check the [bundled certificate](examples/metropt2-proof.jsonl) with Python alone, run the following command.
 
 ```sh
-uv sync --frozen --extra all --extra test
-uv run --frozen --extra all --extra test python -m pytest -q
+python3 -I -S scripts/verify_offline.py examples/metropt2.jsonl examples/metropt2-proof.jsonl --epsilon 1/100
 ```
 
-The source uses the MIT License. Bundled derived examples retain their provider terms. [License](LICENSE) · [Data attribution](THIRD_PARTY.md)
+## Check the paper results
+
+```sh
+python3 -I -S evaluation/vldb/evidence/reproduce.py --output runs/results.json
+```
+
+This command verifies the Figure 1 certificate and recomputes the main results from saved counts and timings. It needs no solver or raw data.
+
+| Question | Result |
+| --- | --- |
+| Q1 · Effectiveness | CoCert certified 37,563 shifts versus 26,640 for independent comparisons, a 41.0% increase. |
+| Q2 · Verifiability | Checking 304,644 certificates took 1.07 ms at the median and 4.13 ms at the 95th percentile. |
+| Q3 · Scalability | Across seven scenarios, median speedups over the fastest of four baselines ranged from 2.33× to 6.04× when only CoCert used screening. |
+
+The main evaluation uses a total variation (TV) threshold of 0.1 and withholds the number of boundary readings before the comparison time. See the [evaluation guide](evaluation/vldb/README.md) for the records behind each figure and table, and the [data guide](docs/DATA.md) for the inputs required to repeat the measurements.
+
+## Use CoCert
+
+- [Query formats and answer semantics](docs/FORMATS.md)
+- [Paper sections and source files](docs/PAPER_GUIDE.md)
+- [Installation and tests](docs/DEPENDENCIES.md)
+- [MIT license](LICENSE) and [data attribution](THIRD_PARTY.md)

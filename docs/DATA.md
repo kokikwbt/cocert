@@ -1,54 +1,36 @@
-# Data inventory
+# Data and window selection
 
-The package contains synthetic examples and five derived queries with exact proofs, including two from ALPI, two from HydSys, and one from MetroPT2. Their attribution and transformations are recorded in [THIRD_PARTY.md](../THIRD_PARTY.md) and `examples/real-small-provenance.json`. The [VLDB evaluation directory](../evaluation/vldb/) also provides saved outcomes and the retained snapshots for one native WMCS audit.
+The evaluation covers six datasets and seven scenarios. OYICD contributes two signals from the same 519 recordings. Each request concerns one series at one comparison time. Requests with identical ordered histograms within a scenario share one distinct input.
 
-## Download the source data
+| Source and scenario | Checkpoint spacing | Requests | Distinct inputs |
+| --- | --- | ---: | ---: |
+| [Chicago Crimes](https://data.cityofchicago.org/Public-Safety/Crimes-2001-to-Present/ijzp-q8t2) | 8 days | 528 | 528 |
+| [Eurostat weekly deaths](https://ec.europa.eu/eurostat/databrowser/view/demo_r_mwk_05/default/table?lang=en) | 1 week | 120 | 120 |
+| [HydSys](https://archive.ics.uci.edu/dataset/447/condition+monitoring+of+hydraulic+systems) · PS6 | 3 s | 39,690 | 33,809 |
+| [MetroPT2 V2](https://zenodo.org/records/7766691) | 750 readings | 5,622 | 5,590 |
+| [OYICD](https://www.kaggle.com/datasets/inIT-OWL/one-year-industrial-component-degradation) · film speed | 0.512 s | 7,266 | 7,264 |
+| OYICD · cut lag error | 0.512 s | 7,266 | 7,266 |
+| [Scania Component X v3](https://researchdata.se/en/catalogue/dataset/2024-34) | 4 readouts | 250,068 | 250,068 |
+| **Total** | | **310,560** | **304,645** |
 
-Set up PdMData in a separate checkout. Use the Python version pinned by PdMData and its locked dependencies in that checkout. The following downloads HydSys. Replace `hydsys` with the PdMData ID for the dataset you need.
+## Construct a request
 
-```sh
-git clone https://github.com/kokikwbt/predictive-maintenance.git
-cd predictive-maintenance
-uv sync --locked --no-default-groups
-uv run --locked --no-default-groups python scripts/download.py hydsys
-```
+Choose one, two or four complete checkpoint intervals on each side of the interval containing the comparison time. Combine the left and right choices independently. Keep every pair with continuous records, complete counts and positive totals on both sides outside the boundary interval. Retain requests with at least two valid pairs. The nine candidates may have different lengths but share one boundary histogram.
 
-The default destination is `data/raw/<pdmdata-id>/` inside the PdMData checkout. Add `--print-command` to inspect the configured download source before transferring data. [PdMData setup and download options](https://github.com/kokikwbt/predictive-maintenance/blob/main/docs/usage.md#downloading-datasets)
+For a reporting date exactly at a checkpoint, set the boundary histogram to zero and use that checkpoint as both inner endpoints. Sensor requests require a positive boundary count. The [input guide](FORMATS.md) gives the count equations and the scope of the Parquet adapter.
 
-OYICD uses Kaggle. Authenticate in the PdMData checkout and then use the same downloader. [Kaggle authentication in PdMData](https://github.com/kokikwbt/predictive-maintenance/blob/main/docs/usage.md#kaggle-authentication)
+## Construct the archives
 
-```sh
-uv run --locked --no-default-groups kaggle auth login
-uv run --locked --no-default-groups python scripts/download.py oyicd
-```
+- **Chicago Crimes.** Aggregate daily counts by district and crime category from 5 January 2015. Query the first and fifteenth of each month in 2016 in 22 districts.
+- **Eurostat.** Use weekly counts by age group. Query each month start in 2020–2024. Complete, additive counts yield 60 dates each for Spain and France and none for Germany. Eurostat has no finer reference for recall.
+- **HydSys and OYICD.** Form blocks of ten readings at 100 Hz for PS6 and four readings at 250 Hz for OYICD. Query the midpoint of each checkpoint interval.
+- **MetroPT2.** For TP3, motor current and oil temperature, take the first ten-reading block ending at or after each hourly target measured from the start. A gap longer than two seconds breaks continuity. Figure 1 uses a separate illustration with ten-minute checkpoints and a pressure boundary of 7 bar.
+- **Scania.** Preserve the supplied bins and fractional counts. For `N` valid readouts, query zero-based indices `floor((N−1)/2)` and `floor(3(N−1)/4)`. Increasing times, nondecreasing counts and valid windows leave 25,788 vehicles.
 
-The WMCS experiments use retained snapshots collected through the Prometheus API. For a full rerun, use the frozen snapshot inputs from the original evaluation. The bundled WMCS audit includes the checkpoint counts needed to replay its certificate. [WMCS monitoring documentation](https://wikitech.wikimedia.org/wiki/Help:Cloud_VPS_managed_monitoring)
+For HydSys, OYICD and MetroPT2, use eight quantile bins per signal and merge duplicate edges. Only these four scenarios also supply a split total from their sampling schedule. The main comparison withholds it for every scenario.
 
-## Dataset inventory
+## Obtain source records
 
-| CoCert ID | Dataset/provider | PdMData ID | Primary count-only queries |
-|---|---|---|---:|
-| scania | [Scania Component X, version 3](https://researchdata.se/en/catalogue/dataset/2024-34) | `scania_x` | 12,118 |
-| metro | [MetroPT2, V2](https://zenodo.org/records/7766691) | `metropt2` | 3,717 |
-| care | [CARE, v6](https://zenodo.org/records/15846963) | `care` | 4,731 |
-| xjtu_sy | [XJTU-SY](https://biaowang.tech/xjtu-sy-bearing-datasets/) | `xjtu_sy` | 1,886 |
-| alpi | [ALPI, version 1](https://data.mendeley.com/datasets/4nhx2x67cd/1) | `alpi` | 5,328 |
-| oyicd | [One Year Industrial Component Degradation](https://www.kaggle.com/datasets/inIT-OWL/one-year-industrial-component-degradation) | `oyicd` | 3,072 |
-| hydsys | [Condition Monitoring of Hydraulic Systems](https://archive.ics.uci.edu/dataset/447/condition+monitoring+of+hydraulic+systems), pressure PS6 | `hydsys` | 1,536 |
-| wmcs | [Wikimedia Cloud VPS monitoring](https://wikitech.wikimedia.org/wiki/Help:Cloud_VPS_managed_monitoring) | — | 34,564 |
-| Total | Eight datasets, nine scenarios | — | 66,952 |
+The table links to the data providers. [PdMData](https://github.com/kokikwbt/predictive-maintenance) also provides download commands for the four sensor datasets. In a separate PdMData checkout, use `uv run --locked python scripts/download.py hydsys`. Substitute `metropt2`, `oyicd` or `scania_x` as needed. OYICD requires Kaggle authentication.
 
-The [count-only input inventory](../expected/main-input-inventory.json) records the workload and its digest. For the provenance of the bundled derived examples, see [data attribution](../THIRD_PARTY.md).
-
-Scania and WMCS provide native retained histogram summaries. The other six datasets supply finer real observations from which retained cumulative archives are constructed. OYICD-LE and OYICD-FS are separate signal scenarios within OYICD. This distinction is preserved by separating count-only replay from archive reconstruction and raw-data acquisition.
-
-## Inputs for full runs
-
-The evaluation guide describes the included records. Dataset-wide runs require the corresponding frozen inputs. [Saved evaluation records](../evaluation/vldb/)
-
-| Input | Required for |
-| --- | --- |
-| Count-only query pack and a separate split-total file | Re-running the methods with the same information |
-| Fine-reference records for the identical bins and window endpoints | Recomputing certification recall and paired intervals |
-| Retained Parquet archives and request schedules | Measuring archive size and end-to-end runtime |
-| Original frozen provider snapshots | Reconstructing inputs, including the time-specific WMCS archives |
+The [input inventory](../expected/main-input-inventory.json) gives the counts to check after preprocessing. The [evaluation records](../evaluation/vldb/README.md) contain aggregate counts and timings. Fresh measurements additionally require the source records, checkpoint construction, query schedules and finer references. The full archives and dataset-specific preparation programs are outside this package.
