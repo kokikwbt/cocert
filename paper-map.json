@@ -165,6 +165,48 @@
       "files": [
         "evaluation/vldb/evidence/reproduce.py"
       ]
+    },
+    {
+      "name": "Fresh experiments from provider records",
+      "paper": "Section 6, Figures 1 and 3-5, Tables 3-6",
+      "files": [
+        "evaluation/vldb/check_packets.py",
+        "evaluation/vldb/download_calendar.py",
+        "evaluation/vldb/export_sensors.py",
+        "evaluation/vldb/rerun/__init__.py",
+        "evaluation/vldb/rerun/benchmark.py",
+        "evaluation/vldb/rerun/bounds.py",
+        "evaluation/vldb/rerun/calendar_data.py",
+        "evaluation/vldb/rerun/catalog.py",
+        "evaluation/vldb/rerun/common.py",
+        "evaluation/vldb/rerun/cvc5_model.py",
+        "evaluation/vldb/rerun/direct_qp.py",
+        "evaluation/vldb/rerun/engines.py",
+        "evaluation/vldb/rerun/evaluate.py",
+        "evaluation/vldb/rerun/fixtures.py",
+        "evaluation/vldb/rerun/meter.py",
+        "evaluation/vldb/rerun/packet.py",
+        "evaluation/vldb/rerun/report.py",
+        "evaluation/vldb/rerun/scaling.py",
+        "evaluation/vldb/rerun/windows.py",
+        "evaluation/vldb/run.py",
+        "tests/test_vldb_rerun.py"
+      ]
+    },
+    {
+      "name": "Publication figures and tables",
+      "paper": "Figures 1–5 and Tables 1–6",
+      "files": [
+        "evaluation/vldb/publication/gains.py",
+        "evaluation/vldb/publication/latency.py",
+        "evaluation/vldb/publication/method.py",
+        "evaluation/vldb/publication/notation.py",
+        "evaluation/vldb/publication/preview.py",
+        "evaluation/vldb/publication/scaling.py",
+        "evaluation/vldb/publication/tables.py",
+        "evaluation/vldb/render.py",
+        "tests/test_vldb_publication.py"
+      ]
     }
   ]
 }

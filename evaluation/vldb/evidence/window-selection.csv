@@ -1,0 +1,38 @@
+scenario,separate3,cocert3,separate9,cocert9,requests,inputs
+Chicago Crimes,0,negative,0,negative,442,442
+Chicago Crimes,0,negative,0,positive,3,3
+Chicago Crimes,0,negative,1,positive,3,3
+Chicago Crimes,0,positive,0,positive,1,1
+Chicago Crimes,1,positive,1,positive,79,79
+Eurostat,0,negative,0,negative,120,120
+HydSys-PS6,0,negative,0,negative,20921,17090
+HydSys-PS6,0,negative,0,positive,1142,1142
+HydSys-PS6,0,negative,1,positive,954,954
+HydSys-PS6,0,positive,0,positive,1016,1016
+HydSys-PS6,0,positive,1,positive,56,56
+HydSys-PS6,1,positive,1,positive,2371,2370
+MetroPT2,0,negative,0,negative,242,210
+MetroPT2,0,negative,0,positive,281,281
+MetroPT2,0,negative,1,positive,116,116
+MetroPT2,0,positive,0,positive,322,322
+MetroPT2,0,positive,1,positive,156,156
+MetroPT2,1,positive,1,positive,4268,4268
+OYICD-FS,0,negative,0,negative,192,192
+OYICD-FS,0,negative,0,positive,376,376
+OYICD-FS,0,negative,1,positive,359,359
+OYICD-FS,0,positive,0,positive,264,264
+OYICD-FS,0,positive,1,positive,16,16
+OYICD-FS,1,positive,1,positive,2945,2945
+OYICD-LE,0,negative,0,negative,3142,3142
+OYICD-LE,0,negative,0,positive,547,547
+OYICD-LE,0,negative,0,undecided,1,1
+OYICD-LE,0,negative,1,positive,123,123
+OYICD-LE,0,positive,0,positive,114,114
+OYICD-LE,0,positive,1,positive,9,9
+OYICD-LE,1,positive,1,positive,216,216
+Scania,0,negative,0,negative,101437,101437
+Scania,0,negative,0,positive,1592,1592
+Scania,0,negative,1,positive,542,542
+Scania,0,positive,0,positive,2176,2176
+Scania,0,positive,1,positive,108,108
+Scania,1,positive,1,positive,5819,5819

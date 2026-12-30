@@ -2,8 +2,120 @@
   "schema": 3,
   "files": [
     {
+      "file": "evaluation/vldb/check_packets.py",
+      "sha256": "cea62747cf445e61bee6d84206cbea74eae53bf8a721b33f99b950dccf6dc9bd"
+    },
+    {
+      "file": "evaluation/vldb/download_calendar.py",
+      "sha256": "ec2521b10c48a4b4ebac88d5e55e8dfa1fbe4b033024053449d30b05425aadb5"
+    },
+    {
       "file": "evaluation/vldb/evidence/reproduce.py",
-      "sha256": "bbeece6b5a4ecc44ef15ac455e9d6ebfcfa6c2e7a09b6db8a2b9a37a087bf152"
+      "sha256": "64a743782ff5f53c44a5a0afe228c3c6e8a38ab38ff41bc35d67b9c11a089604"
+    },
+    {
+      "file": "evaluation/vldb/export_sensors.py",
+      "sha256": "2471dddf903138a796f7cfeb1d9072ad71391b176546d8fe335710d3685002c3"
+    },
+    {
+      "file": "evaluation/vldb/publication/gains.py",
+      "sha256": "9b23b8cbade0948a225d58df75512a4310e7842636f1a403734f9024f4f85580"
+    },
+    {
+      "file": "evaluation/vldb/publication/latency.py",
+      "sha256": "ea091104e04c346b379eb9647680c107df7614a04142dbe60067ccc0c269fc79"
+    },
+    {
+      "file": "evaluation/vldb/publication/method.py",
+      "sha256": "0f278a21be80fd9cd7183f09c4a17152648be32abe304f754994887445943ac2"
+    },
+    {
+      "file": "evaluation/vldb/publication/notation.py",
+      "sha256": "329f63596db8b577723b50161e826291c0c18038d8ba347bb7e1ebefc4b0d1ca"
+    },
+    {
+      "file": "evaluation/vldb/publication/preview.py",
+      "sha256": "afd1078f22c109479b72fdd7e1d60faa10463b63e9cd9894a0f877463294ab70"
+    },
+    {
+      "file": "evaluation/vldb/publication/scaling.py",
+      "sha256": "bc21c824f1f203906ece852a88850c7253e3164f452385154849f0694a09b03e"
+    },
+    {
+      "file": "evaluation/vldb/publication/tables.py",
+      "sha256": "c27ed61248783ef5b6f09e406eec7f4b2713b59fe269afbaa2ab321272345a82"
+    },
+    {
+      "file": "evaluation/vldb/render.py",
+      "sha256": "d2489202d2a077a8f200df678becc5096afcca4cf2ad00eea814d6e51d142770"
+    },
+    {
+      "file": "evaluation/vldb/rerun/__init__.py",
+      "sha256": "c3488d1b72578b9a180d3596c910d9fe1e7f7143fb1f6456db97296bfe9be1b4"
+    },
+    {
+      "file": "evaluation/vldb/rerun/benchmark.py",
+      "sha256": "aab9a681c8d0293236c52791efe0f097012c6ed9fac87788fdeeda0870eb8d43"
+    },
+    {
+      "file": "evaluation/vldb/rerun/bounds.py",
+      "sha256": "8f4c27fbac09b568bd3318c82113b54ecda1076c8ae4a5ec1b03226806ccfb55"
+    },
+    {
+      "file": "evaluation/vldb/rerun/calendar_data.py",
+      "sha256": "6e259733a329bb9ce9e927df3564234134162a2b5fc7a54a34e29bb3015d3573"
+    },
+    {
+      "file": "evaluation/vldb/rerun/catalog.py",
+      "sha256": "25d8582b97efb927f6805d392bccbf47df6429d2bd1aed6f4cb440ef735563fa"
+    },
+    {
+      "file": "evaluation/vldb/rerun/common.py",
+      "sha256": "1d1feb225006c30af9a782eab93597ea483156d61cd8fe0b5a6c854a55f4614a"
+    },
+    {
+      "file": "evaluation/vldb/rerun/cvc5_model.py",
+      "sha256": "53451fbb2e45884035e012706e680316aef58af3caabf97aeaf4b88d9fa3d7e3"
+    },
+    {
+      "file": "evaluation/vldb/rerun/direct_qp.py",
+      "sha256": "1f1a42e2a11e354d2e4c5ddbd05b52597884cca340adc689492c354ff5ecad9a"
+    },
+    {
+      "file": "evaluation/vldb/rerun/engines.py",
+      "sha256": "8bc48990f21f230f24fa7bacd48af8c1fd75a34072142118613105f4c69f9e82"
+    },
+    {
+      "file": "evaluation/vldb/rerun/evaluate.py",
+      "sha256": "e6291699fa8d0d75d049ab218033079bfa68d2f052476d3348eeb9bccd7647ce"
+    },
+    {
+      "file": "evaluation/vldb/rerun/fixtures.py",
+      "sha256": "31371371dca60f7d73b8cadbc94894546e290c82319de87d1713ea356e1bc501"
+    },
+    {
+      "file": "evaluation/vldb/rerun/meter.py",
+      "sha256": "ac14e3b680a7714d5f8121d334ad5d81d04163d927b6e00d7aa0668fdd523d4e"
+    },
+    {
+      "file": "evaluation/vldb/rerun/packet.py",
+      "sha256": "2ced2e1b00eddff52723d6995e6e7e9c8a6c5bf47126bf99fbc6ab291f9ca3cf"
+    },
+    {
+      "file": "evaluation/vldb/rerun/report.py",
+      "sha256": "20e4019f018fa27825d714994c4e0debda516baad1e69c6cfea170125f8ead87"
+    },
+    {
+      "file": "evaluation/vldb/rerun/scaling.py",
+      "sha256": "ead470b2c5778ddbb1fd4f9ad498deb8b7b8d294b77734c4c5f5aeea09be6d76"
+    },
+    {
+      "file": "evaluation/vldb/rerun/windows.py",
+      "sha256": "34f3f1d62fd9eb6c82aa081cd8f5ceb0fbb9a77a0577620671b8679eca1ac7e8"
+    },
+    {
+      "file": "evaluation/vldb/run.py",
+      "sha256": "71e660514fde9de1bd2001e9a8e8aa819c1ea7257cf571793bfec4a59d8fbd1c"
     },
     {
       "file": "scripts/audit_integer.py",
@@ -27,7 +139,7 @@
     },
     {
       "file": "scripts/package_release.py",
-      "sha256": "a63a0e23257f0bb9b4cdf0dfcffec006b6255e5e11bfefce32b250d37817525f"
+      "sha256": "0e793047df8ea9c1f8a33aca62c0b4be2f5b64920698fd652a6aa7ebe7ee297c"
     },
     {
       "file": "scripts/verify_archive_example.py",
@@ -272,6 +384,14 @@
     {
       "file": "tests/test_recent_baselines.py",
       "sha256": "ec8a2a4ba3d4d0d4da2aecb1195bb64bc0a8960bed192074b632f5da0ddb8927"
+    },
+    {
+      "file": "tests/test_vldb_publication.py",
+      "sha256": "0140303eb70239e959b383b39349f40f9954e02318517fb02cabea13b8da73f9"
+    },
+    {
+      "file": "tests/test_vldb_rerun.py",
+      "sha256": "57431b6990821c86b2fb85c4cde1803ee1844d811c41e5e9fe5e00a9e28cd517"
     }
   ]
 }

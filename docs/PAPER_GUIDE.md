@@ -1,6 +1,6 @@
 # From the paper to the code
 
-A query asks whether **every** split of the boundary counts makes total variation (TV) exceed the threshold in **at least one** window pair. The pair that exceeds the threshold may depend on the split. The user chooses the comparison time. CoCert certifies an empirical shift and does not diagnose a fault.
+A query asks whether **every** split of the boundary counts makes total variation (TV) exceed the threshold in **at least one** window pair. The pair that exceeds the threshold can depend on the split. The user chooses the comparison time. CoCert certifies an empirical shift and does not diagnose a fault.
 
 ## Query execution
 
@@ -25,8 +25,12 @@ cat runs/comparison.jsonl
 
 Each pair separately admits TV zero, so `bounds.separate` is `"0"`. The two pairs require incompatible splits. At the default threshold of 0.1, `certified.separate` is `false` and `certified.cocert` is `true`.
 
+## Experiment outputs
+
+The [figure and table guide](../evaluation/vldb/README.md#figures-and-tables) connects each output to its data. Q1 compares independent decisions with a common split, including [matched window selections](../evaluation/vldb/rerun/windows.py). Q2 [checks certificates](../evaluation/vldb/check_packets.py) using exact arithmetic. Q3 measures [paired engines and shared screening](../evaluation/vldb/rerun/benchmark.py) separately from [scaling in the two input dimensions](../evaluation/vldb/rerun/scaling.py).
+
 ## Further reading
 
-- [Q1–Q3 and the saved results](../evaluation/vldb/README.md) · [Comparison methods](RECENT_BASELINES.md)
+- [Rerun Q1–Q3 or check saved results](../evaluation/vldb/README.md) · [Comparison methods](RECENT_BASELINES.md)
 - [Integer splits and Proposition 5](INTEGER_DOMAIN.md) · [Optional pair-specific thresholds](SAMPLING.md)
 - [File index](../paper-map.json) · [Implementation tests](../tests/)

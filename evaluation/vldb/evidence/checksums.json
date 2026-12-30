@@ -1,10 +1,13 @@
 {
   "evaluation/vldb/evidence/ablation.csv.gz": "9e51ad34b669cbe3b2f72025baa24a944cab0e826145c88ef87345f52d0e4a9e",
+  "evaluation/vldb/evidence/case-studies.json": "61490247412ded1822af67fdf399e2fc890951604c1b6942018f3334a5b62bcd",
   "evaluation/vldb/evidence/latency.csv.gz": "06a125878b5406ed9dcbb8f6ab79b355678950d70c97cce1c4e2063cfd6944a2",
-  "evaluation/vldb/evidence/scaling.csv.gz": "f069caed7c88c66eb574918f906f6f22d87ccdbb9963683670da2909d45bd5fd",
+  "evaluation/vldb/evidence/metropt2.csv.gz": "c6011401491775d12ed88562eae187c62d7d5827c775ef313870227b194d12d7",
+  "evaluation/vldb/evidence/scaling.csv.gz": "dc4a226deb7321dbd599e7c0f3eb297ff147e7af58bdeb47eaf8ee52e5d9cca6",
   "evaluation/vldb/evidence/thresholds.csv": "9fda29bc49a4111b6f34e5a703296e549cdfca45d893533e0dee1971dd064610",
-  "evaluation/vldb/evidence/verification.csv.gz": "eaed40c002af23300a4244427e4c9cbe4c71844205d3d729fa588dde77ac34fe",
+  "evaluation/vldb/evidence/verification.csv.gz": "edcb0a479f7f8bbba0df1e704e520907cd9824c5029571e2a948ee747fbc6fe2",
+  "evaluation/vldb/evidence/window-selection.csv": "cc7a7338ff076bf672baad018b2bd485a1da2c0e8a6c1ce4f80adb7e177816e4",
   "examples/metropt2-proof.jsonl": "b4306cbf7bdd231256c279fde8bfe5957e904eb3e2c8ac697bcaa123bd4e5070",
   "examples/metropt2.jsonl": "ace661e776130ed5db9d31c88e996f92a7304fd4ed7dcc903953d762f1bbec53",
-  "expected/main-input-inventory.json": "df96547ca0423677eb2872211532cc46240577e8fbeeedb4620757ce0a0aee62"
+  "expected/main-input-inventory.json": "e4ceff86781f750a61febd69b754bf16657428241ba688d3981e7284fd5c991a"
 }

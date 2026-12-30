@@ -22,6 +22,13 @@
       "integer": {
         "negative": 441,
         "undecided": 1
+      },
+      "all_units": 22,
+      "separate_units": 22,
+      "cocert_units": 22,
+      "reference_status": {
+        "negative": 334,
+        "positive": 86
       }
     },
     "Eurostat": {
@@ -39,6 +46,22 @@
       },
       "integer": {
         "negative": 120
+      },
+      "all_units": 2,
+      "separate_units": 0,
+      "cocert_units": 0,
+      "marker_by_time": {
+        "epsilon": "398107/100000000",
+        "at_checkpoint": {
+          "requests": 18,
+          "separate": 18,
+          "cocert": 18
+        },
+        "between_checkpoints": {
+          "requests": 102,
+          "separate": 2,
+          "cocert": 102
+        }
       }
     },
     "HydSys-PS6": {
@@ -61,6 +84,14 @@
       "integer": {
         "negative": 24282,
         "positive": 25
+      },
+      "all_units": 2205,
+      "separate_units": 1244,
+      "cocert_units": 1411,
+      "requires_total_and_sharing": 229,
+      "reference_status": {
+        "negative": 10689,
+        "positive": 7793
       }
     },
     "MetroPT2": {
@@ -82,6 +113,14 @@
       },
       "integer": {
         "negative": 143
+      },
+      "all_units": 1,
+      "separate_units": 1,
+      "cocert_units": 1,
+      "requires_total_and_sharing": 8,
+      "reference_status": {
+        "negative": 198,
+        "positive": 5361
       }
     },
     "OYICD-FS": {
@@ -104,6 +143,14 @@
       "integer": {
         "negative": 226,
         "positive": 5
+      },
+      "all_units": 519,
+      "separate_units": 446,
+      "cocert_units": 519,
+      "requires_total_and_sharing": 14,
+      "reference_status": {
+        "negative": 350,
+        "positive": 6857
       }
     },
     "OYICD-LE": {
@@ -127,6 +174,15 @@
         "negative": 4926,
         "positive": 6,
         "undecided": 53
+      },
+      "all_units": 519,
+      "separate_units": 203,
+      "cocert_units": 311,
+      "requires_total_and_sharing": 46,
+      "reference_status": {
+        "negative": 5356,
+        "positive": 1537,
+        "undecided": 1
       }
     },
     "Scania": {
@@ -141,6 +197,13 @@
       "without_total": {
         "separate": 10575,
         "cocert": 15929
+      },
+      "all_units": 25788,
+      "separate_units": 5959,
+      "cocert_units": 7893,
+      "reference_status": {
+        "negative": 57663,
+        "positive": 15929
       }
     }
   }

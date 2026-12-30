@@ -2,7 +2,7 @@
 
 ## From checkpoints to counts
 
-A cumulative histogram `H(t)` counts readings strictly before `t` in fixed value bins. Counts accumulate over time within each bin. Subtracting two snapshots gives the counts in a half-open time interval.
+A cumulative histogram `H(t)` counts readings strictly before `t` in fixed value bins. Counts accumulate over time within each bin. Subtracting two snapshots gives the counts in a half-open time interval. If counters reset, first reconstruct the cumulative counts by summing complete, disjoint interval histograms with the same bin boundaries. Snapshots on opposite sides of an unrecorded reset do not determine the missing counts.
 
 Let `t−` and `t+` bracket the comparison time `τ`. For every window pair `k` choose outer checkpoints `L[k]` and `R[k]`. Each line in a query file contains the following fields.
 
@@ -22,7 +22,9 @@ At a checkpoint, set `t− = t+ = τ` and pass a zero vector for `B`. Readings a
 
 A split `x` assigns boundary counts to the time before `τ`, with `0 ≤ x[j] ≤ B[j]`. For every pair the completed histograms are `A[k] + x` and `C[k] + B − x`. Normalize each histogram separately. Total variation (TV) is half the sum of the absolute differences between corresponding bin proportions.
 
-The **split total** `s = sum(x)` counts only the readings in `[t−, τ)`. Omit `--totals` when it is unknown. Otherwise supply a separate file containing the same identifiers and a `total` field for each request. The solver ignores totals and reference labels embedded in query records.
+The **split total** `s = sum(x)` counts only the readings in `[t−, τ)`. In Table 2 a star subscript denotes a sum over bins. The two window sizes are `sum(A[k]) + s` and `sum(C[k]) + sum(B) − s`.
+
+Omit `--totals` when it is unknown. Otherwise supply a separate file containing the same identifiers and a `total` field for each request. The solver ignores totals and reference labels embedded in query records.
 
 ```sh
 uv run --frozen cocert solve examples/toy.jsonl --totals examples/toy-totals.jsonl --output runs/known.jsonl

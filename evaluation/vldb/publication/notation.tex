@@ -1,0 +1,168 @@
+% CoCert notation. Keep one definition per line so the figure generators can
+% read the same symbols. Use these commands in text, displays and algorithms.
+
+% Time, windows and bin indices.
+\newcommand{\nbins}{M}
+\newcommand{\npairs}{K}
+\newcommand{\binidx}{j}
+\newcommand{\pairidx}{k}
+\newcommand{\pairi}{i}
+\newcommand{\pairh}{h}
+\newcommand{\checkpoint}{t}
+\newcommand{\querytime}{\tau}
+\newcommand{\prevtime}{\checkpoint_-}
+\newcommand{\nexttime}{\checkpoint_+}
+\newcommand{\lefttime}[1]{\checkpoint_{#1}^{\rm L}}
+\newcommand{\righttime}[1]{\checkpoint_{#1}^{\rm R}}
+\newcommand{\allbins}{\ast}
+\newcommand{\reals}{\mathbb R}
+\newcommand{\zerovec}{\mathbf{0}}
+
+% Histograms. Each family has a single base letter. The last index
+% identifies a bin. For a single pair, pass {} for the pair index.
+\newcommand{\archiveletter}{H}
+\newcommand{\archivevec}{\mathbf{\archiveletter}}
+\newcommand{\archivecount}[1]{\archiveletter_{#1}}
+\newcommand{\boundaryletter}{B}
+\newcommand{\boundaryvec}{\mathbf{\boundaryletter}}
+\newcommand{\boundarycount}[1]{\boundaryletter_{#1}}
+\newcommand{\boundarytotal}{\boundarycount{\allbins}}
+\newcommand{\leftletter}{A}
+\newcommand{\leftvec}{\mathbf{\leftletter}}
+\newcommand{\leftcount}[2]{\leftletter_{#1#2}}
+\newcommand{\lefttotal}[1]{\leftcount{#1}{\allbins}}
+\newcommand{\rightletter}{C}
+\newcommand{\rightvec}{\mathbf{\rightletter}}
+\newcommand{\rightcount}[2]{\rightletter_{#1#2}}
+\newcommand{\righttotal}[1]{\rightcount{#1}{\allbins}}
+\newcommand{\pooledletter}{W}
+\newcommand{\pooledvec}{\mathbf{\pooledletter}}
+\newcommand{\pooledcount}[2]{\pooledletter_{#1#2}}
+\newcommand{\pooledtotal}[1]{\pooledcount{#1}{\allbins}}
+\newcommand{\beforeletter}{T}
+\newcommand{\afterletter}{U}
+\newcommand{\beforevec}{\mathbf{\beforeletter}}
+\newcommand{\aftervec}{\mathbf{\afterletter}}
+\newcommand{\beforetotal}[1]{\beforeletter_{#1\allbins}}
+\newcommand{\aftertotal}[1]{\afterletter_{#1\allbins}}
+
+% Splits, distributions and the query. An upper star marks an optimizer.
+\newcommand{\splitletter}{x}
+\newcommand{\splitvec}{\boldsymbol{\splitletter}}
+\newcommand{\splitcount}[1]{\splitletter_{#1}}
+\newcommand{\splittotal}{s}
+\newcommand{\splitset}{\mathcal X}
+\newcommand{\feasibleset}{\mathcal F}
+\newcommand{\optmark}{*}
+\newcommand{\optsplit}{\splitvec^{\optmark}}
+\newcommand{\opttotal}{\splittotal^{\optmark}}
+\newcommand{\obssplit}{\splitvec^{\rm obs}}
+\newcommand{\leftdist}{\mathbf{p}}
+\newcommand{\rightdist}{\mathbf{q}}
+\newcommand{\TV}{\operatorname{TV}}
+\newcommand{\obsTV}{\TV_{\rm obs}}
+\newcommand{\threshold}{\varepsilon}
+\newcommand{\jointmin}{R}
+\newcommand{\sepmin}{L_{\rm sep}}
+\newcommand{\component}{v}
+\newcommand{\genericvec}{\mathbf{\component}}
+\newcommand{\splitdiff}{\Delta}
+
+% Convex reformulation and conservation lemma.
+\newcommand{\leftfrac}{a}
+\newcommand{\residual}{n}
+\newcommand{\residualvec}{\mathbf{\residual}}
+\newcommand{\scaledexcess}{g}
+\newcommand{\minexcess}{\delta_{\threshold}}
+\newcommand{\squarevar}{\zeta}
+\newcommand{\absvar}{h}
+\newcommand{\discrepancy}{\rho}
+\newcommand{\homscale}{\chi}
+\newcommand{\affineinput}{\mathbf{z}}
+\newcommand{\affineoffset}{b}
+\newcommand{\affineslope}{m}
+\newcommand{\commonaffine}{\sigma}
+\newcommand{\partialcount}{z}
+
+% Lower bounds, certificates and optimality conditions.
+\newcommand{\scalararg}{z}
+\newcommand{\weight}{\lambda}
+\newcommand{\weightvec}{\boldsymbol{\weight}}
+\newcommand{\slope}{\alpha}
+\newcommand{\slopevec}{\boldsymbol{\slope}}
+\newcommand{\tangentpoint}{\splittotal_0}
+\newcommand{\quadcoef}{Q}
+\newcommand{\lincoef}{\beta}
+\newcommand{\linvec}{\boldsymbol{\lincoef}}
+\newcommand{\constcoef}{c}
+\newcommand{\certbound}{\Gamma}
+\newcommand{\qpvalue}{\theta}
+\newcommand{\qpupper}{\eta}
+\newcommand{\qpabs}{\widehat{\absvar}}
+\newcommand{\qpabsvec}{\widehat{\mathbf{\absvar}}}
+\newcommand{\qpweight}{\pi}
+\newcommand{\qpmult}{\nu}
+\newcommand{\weightnorm}{Z}
+\newcommand{\supportfn}{F}
+\newcommand{\unitcost}{d}
+\newcommand{\costvec}{\mathbf{\unitcost}}
+
+% Integer hardness proof.
+\newcommand{\nvertices}{n}
+\newcommand{\targetsize}{r}
+\newcommand{\denominator}{b}
+\newcommand{\edgevar}{e}
+\newcommand{\vertexi}{i}
+\newcommand{\vertexh}{h}
+\newcommand{\windowsize}{N}
+\newcommand{\auxcount}{G}
+\newcommand{\prevmax}{D}
+\newcommand{\sidecap}{\kappa}
+
+% Query execution and screening.
+\newcommand{\queryinput}{\mathsf{qry}}
+\newcommand{\candidate}{\mathsf{cand}}
+\newcommand{\workspace}{w}
+\newcommand{\missingvalue}{\bot}
+\newcommand{\screenmargin}{\xi}
+\newcommand{\pairbound}{\gamma}
+\newcommand{\pairbounds}{\boldsymbol{\pairbound}}
+\newcommand{\minfrac}{\leftfrac_{\min}}
+\newcommand{\maxfrac}{\leftfrac_{\max}}
+\newcommand{\optfrac}{\leftfrac^{\optmark}}
+\newcommand{\excessmass}{E}
+\newcommand{\shortfall}{S}
+\newcommand{\pospart}[1]{[#1]_+}
+\newcommand{\tangentconst}{\widetilde{\constcoef}}
+\newcommand{\tangentcoef}{\widetilde{\lincoef}}
+\newcommand{\mixweight}{\omega}
+\newcommand{\conflictbins}{J}
+\newcommand{\rowscale}{\mu}
+\newcommand{\solverweight}{y}
+\newcommand{\solverabs}{\widetilde{\absvar}}
+\newcommand{\solvermult}{\psi}
+\newcommand{\solvertime}{T_{\rm solve}}
+\newcommand{\bigO}{O}
+\newcommand{\boxlower}{\ell}
+\newcommand{\boxupper}{u}
+\newcommand{\lowervec}{\boldsymbol{\boxlower}}
+\newcommand{\uppervec}{\mathbf{\boxupper}}
+
+% Procedure names shared by the pseudocode and prose.
+\newcommand{\procDirect}{DirectCheck}
+\newcommand{\procFixed}{FixedScreen}
+\newcommand{\procLP}{SolveLP}
+\newcommand{\procScreen}{Screen}
+\newcommand{\procRefine}{Refine}
+\newcommand{\procPair}{PairScreen}
+\newcommand{\procSOCP}{SolveSOCP}
+\newcommand{\procVerify}{RecoverCheck}
+
+% Evaluation indices and sampling.
+\newcommand{\leftextent}{i}
+\newcommand{\rightextent}{j}
+\newcommand{\nreadouts}{N_{\rm S}}
+\newcommand{\blocksize}{m}
+\newcommand{\blockidx}{i}
+\newcommand{\queryblock}{\blockidx_{\querytime}}
+\newcommand{\prevblock}{\blockidx_-}

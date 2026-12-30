@@ -18,10 +18,12 @@ Pass the same `--extra` options to `uv sync --frozen` and `uv run --frozen`.
 | `--extra archive` | Read Parquet checkpoints | Polars 2.0.0 |
 | `--extra symbolic` | Symb-SMT | z3-solver 5.3.1.0 |
 | `--extra recent` | Additional [comparison adapters](RECENT_BASELINES.md) | NetworkX 3.6.1, OSQP 0.6.7.post3 |
-| `--extra commercial` | Adaptive LP with a licensed Gurobi installation | gurobipy 12.0.3 |
+| `--extra commercial` | Adaptive LP with a licensed Gurobi installation | gurobipy 14.0.0 |
+| `--extra benchmark` | Fresh VLDB workload and both symbolic engines | Polars 2.0.0, z3-solver 5.3.1.0, cvc5 1.4.2 |
+| `--extra figures` | [Figures 1–5 and Tables 1–6](../evaluation/vldb/README.md#figures-and-tables) | Matplotlib 3.11.2 |
 | `--extra test` | Run tests | pytest 9.1.1 |
 
-`--extra all` combines `archive`, `symbolic` and `recent`. The tests and the saved-results check do not require a Gurobi license.
+`--extra all` combines `archive`, `symbolic`, `recent` and `figures`. The tests and the saved-results check do not require a Gurobi license.
 
 ```sh
 uv sync --frozen --extra all --extra test
@@ -30,4 +32,4 @@ uv run --frozen --extra all --extra test python -m pytest -q
 
 ## Measurement environment
 
-The paper reports measurements on an Apple M1 with 16 GiB of memory, CPython 3.11.15 and one thread per numerical library. The comparison runs used gurobipy 14.0.0 and cvc5 1.4.2. The public Gurobi adapter is pinned separately at 12.0.3. The cvc5 and direct-QP measurements are included as [saved records](../evaluation/vldb/README.md).
+The paper reports measurements on an Apple M1 with 16 GiB of memory, CPython 3.11.15 and one thread per numerical library. The comparison runs used gurobipy 14.0.0 and cvc5 1.4.2. The [experiment guide](../evaluation/vldb/README.md) describes the complete and license-free profiles. The direct QP uses Clarabel. Sensor export runs under Python 3.14 in the separate PdMData environment.
