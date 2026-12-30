@@ -7,7 +7,7 @@ uv sync --frozen
 uv run --frozen cocert --help
 ```
 
-The [saved-results check](../evaluation/vldb/README.md), [offline verifier](../scripts/verify_offline.py) and [integer examples](INTEGER_DOMAIN.md) use only the Python standard library. Keep assertions enabled.
+The [table renderer and saved-results check](../evaluation/vldb/README.md#figures-and-tables), [offline verifier](../scripts/verify_offline.py) and [integer examples](INTEGER_DOMAIN.md) use only the Python standard library. Use `--tables-only` to skip plotting. Keep assertions enabled.
 
 ## Optional features
 
@@ -20,7 +20,7 @@ Pass the same `--extra` options to `uv sync --frozen` and `uv run --frozen`.
 | `--extra recent` | Additional [comparison adapters](RECENT_BASELINES.md) | NetworkX 3.6.1, OSQP 0.6.7.post3 |
 | `--extra commercial` | Adaptive LP with a licensed Gurobi installation | gurobipy 14.0.0 |
 | `--extra benchmark` | Fresh VLDB workload and both symbolic engines | Polars 2.0.0, z3-solver 5.3.1.0, cvc5 1.4.2 |
-| `--extra figures` | [Figures 1–5 and Tables 1–6](../evaluation/vldb/README.md#figures-and-tables) | Matplotlib 3.11.2 |
+| `--extra figures` | [Figures 1–5](../evaluation/vldb/README.md#figures-and-tables) | Matplotlib 3.11.2 |
 | `--extra test` | Run tests | pytest 9.1.1 |
 
 `--extra all` combines `archive`, `symbolic`, `recent` and `figures`. The tests and the saved-results check do not require a Gurobi license.

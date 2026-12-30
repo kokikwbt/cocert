@@ -163,7 +163,8 @@ def execute(args):
     if "q1" in tasks:
         results.update(matches_paper=config["matches_paper"], q1=report.effectiveness(catalog, out))
         record["outputs"]["thresholds.csv"] = digest(out / "thresholds.csv")
-        print("Q1", results["q1"]["without_total"])
+        for name, row in results["q1"]["scenarios"].items():
+            print(f"Q1 {name}: {row['cocert']} CoCert, {row['separate']} Separate")
         for name, sha in info.get("preview", {}).items():
             if name not in ("metropt2.csv", "metropt2.jsonl") or digest(folder / name) != sha:
                 raise ValueError("Changed preview data")
@@ -178,10 +179,12 @@ def execute(args):
             for name, values in counts.items():
                 row = comparison["scenarios"].get(name, {})
                 assert row.get("requests", 0) == values["nine_pairs"]
-        print("Matched windows", comparison["overall"])
+        for name, row in comparison["scenarios"].items():
+            print(f"Matched windows {name}", row)
     if "q2" in tasks:
         results["q2"] = report.verification(out, len(selected))
-        print("Q2", results["q2"]["table_5"].get("overall"))
+        for group, row in results["q2"]["table_5"].items():
+            print(f"Q2 {group}: {row['inputs']} answers, median {row['median_ms']:.2f} ms")
     if "q3" in tasks:
         results["q3"] = dict(
             latency=report.timings(out, sample, len(selected)),

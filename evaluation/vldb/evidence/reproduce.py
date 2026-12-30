@@ -68,6 +68,7 @@ def effectiveness(scenarios):
         counts.update(main)
         at_threshold.update(curve[Fraction(1, 10)])
         entry = dict(info)
+        entry["without_solver_pct"] = round(100 * info["without_solver"] / info["requests"], 2)
         positives = info["reference_positives"]
         if positives is not None:
             statuses = Counter(info["reference_status"])
@@ -75,8 +76,13 @@ def effectiveness(scenarios):
             reference_status.update(statuses)
             references += positives
             entry["recall_pct"] = recall(main, positives)
+            entry["gain_pp"] = round(100 * (main["cocert"] - main["separate"]) / positives, 2)
             if "with_total" in info:
-                entry["recall_with_total_pct"] = recall(info["with_total"], positives)
+                fixed = info["with_total"]
+                entry["recall_with_total_pct"] = recall(fixed, positives)
+                entry["known_gain_pp"] = round(
+                    100 * (fixed["cocert"] - fixed["separate"]) / positives, 2
+                )
         else:
             assert sum(main.values()) == 0
         for epsilon, point in curve.items():
@@ -109,6 +115,9 @@ def effectiveness(scenarios):
     assert {k: r["requests"] for k, r in matched["scenarios"].items()} == {
         k: r["nine_pairs"] for k, r in scenarios.items()
     }
+    for name, row in matched["scenarios"].items():
+        for k in (3, 9):
+            assert (row[f"cocert{k}"] > row[f"separate{k}"]) == (name != "Eurostat")
     m = matched["overall"]
     assert (m["requests"], m["separate3"], m["cocert3"], m["separate9"], m["cocert9"]) == (
         152471,
@@ -158,57 +167,11 @@ def effectiveness(scenarios):
 
 
 def verification(scenarios):
-    """Table 5 uses one measurement per answered input and nearest-rank P95."""
-    groups = defaultdict(list)
-    seen = set()
-    pairs = Counter()
-    unresolved = []
-    for row in rows("verification.csv.gz"):
-        if row["group"] == "shared":
-            pairs[int(row["positive_pairs"])] += 1
-        assert row["id"] not in seen
-        seen.add(row["id"])
-        ns, size = int(row["ns"]), int(row["bytes"])
-        if row["group"] == "undecided":
-            unresolved.append(int(row["id"]))
-            assert ns == size == 0
-            continue
-        assert min(ns, size) > 0
-        groups[row["group"]].append((ns, size))
-        groups["overall"].append((ns, size))
-
-    assert len(seen) == sum(x["distinct"] for x in scenarios.values())
-    stats = {}
-    for name, values in groups.items():
-        n = len(values)
-        index = (95 * n + 99) // 100 - 1
-        ns = sorted(r[0] for r in values)
-        sizes = sorted(r[1] for r in values)
-        stats[name] = dict(
-            inputs=n,
-            median_ms=median(ns) / 1e6,
-            p95_ms=ns[index] / 1e6,
-            median_KiB=median(sizes) / 1024,
-            p95_KiB=sizes[index] / 1024,
-        )
-    overall = stats["overall"]
-    assert (overall["inputs"], round(overall["median_ms"], 2), round(overall["p95_ms"], 2)) == (
-        304644,
-        1.07,
-        4.13,
-    )
-    integer = Counter()
-    for info in scenarios.values():
-        integer.update(info.get("integer", {}))
-    assert integer == dict(positive=36, negative=30138, undecided=54)
-    assert min(pairs) == 2 and pairs[2] == 8682 and sum(pairs.values()) == stats["shared"]["inputs"]
-    return dict(
-        table_5=stats,
-        two_pair_proofs=pairs[2],
-        unresolved_inputs=unresolved,
-        undecided=len(seen) - overall["inputs"],
-        integer=dict(integer),
-    )
+    n = sum(r["distinct"] for r in scenarios.values())
+    results = report.summarize_verification(rows("verification.csv.gz"), n)
+    assert results["two_pair_proofs"] == 8682
+    assert results["verified_inputs"] == 304644
+    return results
 
 
 def latency(scenarios):
@@ -252,7 +215,16 @@ def latency(scenarios):
 
 def ablation(sample):
     ids = {(sc, int(i)) for sc, i in sample}
-    stats = report.summarize_ablation(rows("ablation.csv.gz"), ids)
+
+    def trials():
+        for trial in rows("ablation.csv.gz"):
+            # The subset is fixed by the On run. Off skips Solve only for empty boundaries.
+            expected = (trial["solver_subset"] == "1" if trial["screen"] == "on"
+                        else trial["empty"] == "0")
+            assert int(trial["solver_called"]) == expected
+            yield trial
+
+    stats = report.summarize_ablation(trials(), ids)
     assert (stats["solver_inputs"], stats["empty_boundary"], stats["screened_inputs"]) == (
         81,
         33,
@@ -368,6 +340,25 @@ def published(checker=ROOT):
         compatible_reference_positives=remaining,
         recall_ceiling_pct=round(100 * ceiling / q1["reference_positives"], 2),
     )
+    # The only unresolved reference positive is the OYICD-LE case just checked.
+    for name, entry in q1["scenarios"].items():
+        if entry["reference_positives"] is None:
+            continue
+        statuses = Counter(entry["reference_status"])
+        auxiliary = int(name == "OYICD-LE")
+        assert statuses["undecided"] == auxiliary
+        positives = entry["reference_positives"]
+        compatible = statuses["negative"] + auxiliary
+        assert positives - compatible == entry["without_total"]["cocert"]
+        entry["recall_ceiling_pct"] = round(100 * (positives - compatible) / positives, 2)
+    q1["integer_by_scenario"] = {
+        name: info["integer"] for name, info in scenarios.items() if "integer" in info
+    }
+    integer_limits = {
+        name: Fraction(row.get("positive", 0) + row.get("undecided", 0), sum(row.values()))
+        for name, row in q1["integer_by_scenario"].items()
+    }
+    assert max(integer_limits.values()) == integer_limits["OYICD-FS"] == Fraction(5, 231)
     timing, sample = latency(scenarios)
     no_solver = sum(row["without_solver"] for row in scenarios.values())
     screened = sum(row["shared_screened"] for row in scenarios.values())
@@ -396,20 +387,24 @@ def main():
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(results, indent=2) + "\n")
     print("Figure 1 certificate verified.")
-    counts = q1["certified"]
-    check = q2["table_5"]["overall"]
-    matched = q3["table_6"]["matched_screen"]
-    print(
-        f"Q1  {counts['cocert']:,} vs {counts['separate']:,} shifts (+{q1['gain_pct']:.1f}%) "
-        f"on {q1['requests']:,} requests"
-    )
-    print(
-        f"Q2  {check['inputs']:,} answers, {check['median_ms']:.2f} ms median, "
-        f"{check['p95_ms']:.2f} ms P95"
-    )
-    for engine, case in matched.items():
+    for name, row in q1["scenarios"].items():
+        counts = row["without_total"]
+        line = f"Q1  {name}: {counts['cocert']:,} CoCert vs {counts['separate']:,} Separate"
+        if "gain_pp" in row:
+            line += f", gain {row['gain_pp']:+.2f} pp"
+        if "known_gain_pp" in row:
+            line += f", {row['known_gain_pp']:+.2f} pp with split total"
+        print(line)
+    for group, row in q2["table_5"].items():
         print(
-            f"Q3  {case['median_ratio']:.1f}x vs {engine} on 81 solver inputs with the same Screen"
+            f"Q2  {group}: {row['inputs']:,} answers, {row['median_ms']:.2f} ms median, "
+            f"{row['p95_ms']:.2f} ms P95"
+        )
+    stats = q3["table_6"]
+    for engine, case in stats["matched_screen"].items():
+        print(
+            f"Q3  {engine} / CoCert: {case['median_ratio']:.1f}x median latency "
+            f"on {stats['solver_inputs']} solver inputs with the same Screen"
         )
 
 

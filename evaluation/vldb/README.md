@@ -1,10 +1,16 @@
 # Run the VLDB experiments
 
-All commands start in the CoCert repository root on macOS or Linux. Use Python 3.11 and [uv](https://docs.astral.sh/uv/). Keep assertions enabled. The [fresh runner](run.py) computes answers, proofs and timings from source observations. The [saved-results check](#check-the-published-measurements) reads the published measurements separately.
+All commands start in the CoCert repository root on macOS or Linux. Use Python 3.11. For plots or fresh measurements, install [uv](https://docs.astral.sh/uv/). Keep assertions enabled. The [fresh runner](run.py) computes answers, proofs and timings from source observations. The [saved-results check](#check-the-published-measurements) reads the published measurements separately.
 
 ## Figures and tables
 
-Use the bundled records to reproduce the paper on a machine without a commercial solver license. The renderer checks the record hashes, verifies the examples, computes the summaries and generates the plots in one command.
+To generate the tables from the bundled records, run the following command with Python 3.11. The standard library suffices. The renderer checks the hashes, verifies the examples and computes the numeric rows without a solver or a TeX installation.
+
+```sh
+python3 -I -S evaluation/vldb/render.py --tables-only --out runs/paper-tables
+```
+
+To include Figures 1–5, install Matplotlib and use a separate output directory.
 
 ```sh
 uv sync --frozen --extra figures
@@ -21,12 +27,16 @@ Use `--run runs/paper` to render a [fresh experiment](#all-six-datasets) instead
 | Figure 4 | `query-latency-grid.pdf` | [Single-run engine timings](evidence/latency.csv.gz) |
 | Figure 5 | `query-scaling.pdf` | [Repeated stage timings](evidence/scaling.csv.gz) |
 | Tables 1–2 | `table-methods.tex`, `table-notation.tex` | [Method capabilities and notation](publication/tables.json) |
-| Tables 3–4 | `checkpoint-data`, `grid-recall` | [Requests, references and decisions](../../expected/main-input-inventory.json) |
-| Tables 5–6 | `grid-evidence`, `solver-ablation` | [Verification](evidence/verification.csv.gz) and [screening trials](evidence/ablation.csv.gz) |
+| Table 3 | `checkpoint-data` | [Request counts, distinct inputs and finer references](../../expected/main-input-inventory.json) |
+| Table 4 | `grid-recall` | [Decisions with split totals withheld and supplied](../../expected/main-input-inventory.json) |
+| Table 5 | `grid-evidence` | [Time and size per verified answer](evidence/verification.csv.gz) |
+| Table 6 | `solver-ablation` | [Paired trials with and without Screen](evidence/ablation.csv.gz) |
 
-Tables 1–2 describe the methods and symbols. Tables 3–6 are computed from records and exported as both CSV and LaTeX. The LaTeX fragments use the paper macros `\method` and `\Separate`, the included `notation.tex` and `table-references.bib`, and the packages `amsmath`, `amssymb` and `booktabs`. Table 6 refers to the Figure 4 label `fig:query-latency`. Generating the files requires no TeX installation.
+Tables 1–2 describe the methods and notation. For each of Tables 3–6, open `tables/<name>.tex` for the typeset fragment and `tables/<name>.csv` for the numeric rows before display rounding. Missing values appear as dashes in LaTeX and empty CSV fields. Table 4 uses `separate_pct`, `cocert_pct` and `gain_pp` for the withheld condition and the same fields prefixed with `known_` for the supplied condition.
 
-A fresh render checks the completed run and its file hashes. A missing dataset, an unfinished threshold sweep or a reduced synthetic grid leaves the corresponding plot out of the output. The manifest gives the reason. A trial can use fewer engines or scenarios, and all numeric tables reflect that selection.
+The fragments use the paper macros `\method` and `\Separate`, the included `notation.tex` and `table-references.bib`, and the packages `amsmath`, `amssymb` and `booktabs`. Table 6 refers to the Figure 4 label `fig:query-latency`. The [table tests](../../tests/test_vldb_publication.py) compare the four generated LaTeX files with the SHA-256 digests of the manuscript fragments.
+
+A fresh render checks the completed run and its file hashes. A missing dataset, an unfinished threshold sweep or a reduced synthetic grid leaves the corresponding plot out of the output. The manifest gives the reason. A trial can use fewer engines or scenarios, and all numeric tables reflect that selection. Table 4 omits scenarios with no reference positives. If none qualify, the renderer omits Table 4.
 
 ## A first run without credentials
 
@@ -48,7 +58,7 @@ Read `runs/trial/results.json`. The trial tests the pipeline. Its input count, m
   --out runs/calendar-evaluation --tasks q1 q2
 ```
 
-Expect 86 shifts versus 82 for Separate at TV 0.1. The two methods certify no shifts on Eurostat at this threshold.
+At TV 0.1, expect 86 certified shifts on Chicago Crimes versus 82 for Separate. Neither method certifies a shift on Eurostat at this threshold.
 
 ## All six datasets
 
@@ -84,7 +94,7 @@ uv sync --frozen --extra archive
   --catalog runs/catalog --require-match
 ```
 
-[The builder](rerun/catalog.py) reconstructs checkpoints, applies the [window rules](../../docs/DATA.md) and deduplicates the ordered histograms within each scenario. It stores the finer reference and the optional total separately from the query. The reference never enters the solver. `catalog.json` reports eligibility counts, bin edges and a [fingerprint](input-fingerprints.json) for each scenario covering source keys, window masks, exact counts, totals and reference values. The complete paper workload has 310,560 requests and 304,645 distinct inputs.
+[The builder](rerun/catalog.py) reconstructs checkpoints, applies the [window rules](../../docs/DATA.md) and deduplicates the ordered histograms within each scenario. It stores the finer reference and the optional total separately from the query. The reference never enters the solver. `catalog.json` reports eligibility counts, bin edges and a [fingerprint](input-fingerprints.json) for each scenario covering source keys, window masks, exact counts, totals and reference values. Compare each scenario with the [workload inventory](../../docs/DATA.md).
 
 This step also extracts the Figure 1 pressure trace (`metropt2.csv`) and reconstructs the two-bin query from MetroPT2 on 13 July 2022. The plot uses ten-minute checkpoints, while the main evaluation uses 750 readings per checkpoint. To run this example separately, use `.venv/bin/cocert solve runs/catalog/metropt2.jsonl --epsilon 1/100 --output runs/figure1.jsonl`.
 
@@ -107,7 +117,19 @@ uv sync --frozen --extra benchmark --extra commercial --extra figures
 
 Add `--extra figures` to any profile to render plots. All profiles include the direct Clarabel QP in the screening experiment. A reduced profile changes the available competitors for the speedup calculation. Q1, Q2 and the synthetic sweeps need no commercial solver.
 
-The full run includes all five tasks. These commands isolate the additional experiments after the catalog build.
+The full run includes all five tasks. To regenerate the four empirical tables from source observations without plotting, run Q1–Q3 after the catalog build. Q1 includes the integer experiment. The matched window comparison and synthetic sweep are separate tasks.
+
+```sh
+uv sync --frozen --extra benchmark --extra commercial
+.venv/bin/python evaluation/vldb/run.py run --catalog runs/catalog \
+  --tasks q1 q2 q3 --profile paper --out runs/measured
+.venv/bin/python -I -S evaluation/vldb/render.py --run runs/measured \
+  --tables-only --out runs/measured-tables
+```
+
+For a license-free trial, use `--extra archive` and `--profile core --limit 24`. This omits the Gurobi row and limits each scenario to 24 sampled inputs. Fresh timings and the number of inputs reaching Solve can differ from those in the paper.
+
+To run individual comparisons, use the following commands.
 
 ```sh
 # Q1. Compare three and nine pairs on the same eligible requests.
@@ -133,7 +155,8 @@ The full run includes all five tasks. These commands isolate the additional expe
 | --- | --- |
 | Tables 3–4, Figure 3 | `catalog.sqlite`, `decisions.sqlite` and `thresholds.csv`. Count requests. `cocert_upper` bounds the count if thresholds remain unresolved. |
 | Q1, matched windows | `window-selection.csv` groups paired decisions by scenario and records both request and distinct input counts. |
-| Table 5, integer checks | `verification.csv` records one isolated standard-library check per distinct answered input. `decisions.sqlite` preserves the original decision, any auxiliary split and the integer result for each eligible input and total. |
+| Q1, integer constraints | `decisions.sqlite` preserves the original decision, any auxiliary split and the integer result for each eligible input and total. |
+| Table 5 | `verification.csv` records one isolated standard-library check per distinct answered input. |
 | Figure 4 | `latency.csv` includes the common sample (`sample=1`) and the remaining CoCert calls (`sample=0`). A watchdog timeout contributes 10,000 ms. |
 | Table 6 | `ablation.csv` contains all three repetitions per input, engine and screening mode. `solver_subset` identifies the inputs that need Solve after screening. |
 | Figure 5 | `fixtures.json` and `scaling.csv` record the synthetic queries by seed and digest, exact expected values and stage times. Use `backend=socp` and `case=joint_shift` for the plotted curves. |
@@ -158,26 +181,34 @@ Run this command from the repository root with Python 3.11. It checks the [Metro
 python3 -I -S evaluation/vldb/evidence/reproduce.py --output runs/results.json
 ```
 
-The JSON report contains scenario counts, recall, threshold gains, verification costs and latency statistics. The records preserve measured times. Running the command on a different machine checks the same measurements.
+Read `q1.scenarios` for scenario counts and recall, `q2.table_5` for the three answer types and `q3.table_6` for the matched timings. Both the renderer and the standalone check use the recorded measurements.
 
 ### Q1 · Effectiveness
 
-[Tables 3 and 4](../../expected/main-input-inventory.json) count requests. At TV 0.1 with the split total withheld, CoCert certified 37,563 shifts versus 26,640 for Separate. Of 112,154 shifts observed on a finer grid, the certified fraction rose from 23.75% to 33.49%. Eurostat has no finer reference. Every remaining reference positive admits a split below or at the threshold, including one case resolved separately after the solver returned `undecided`. This makes 33.49% the recall limit for these histograms under real-valued splits.
+[Table 3](../../expected/main-input-inventory.json) counts a request once regardless of how many window pairs exceed TV 0.1. Requests with identical ordered histograms within a scenario share one distinct input. The last column counts requests whose finer records show a shift. Eurostat has no finer reference, so Table 4 omits it.
 
-[Figure 3](evidence/thresholds.csv) compares six methods at 85 TV thresholds. CoCert exceeded Separate in 474 of 595 scenario–threshold combinations. Each arrow marks the largest **count difference** within a scenario, breaking ties at the lowest threshold. Its label gives the ratio of the two counts at that threshold. At the Eurostat marker, 18 requests fall on weekly checkpoints and 102 fall between checkpoints. Separate certified 18 and two, respectively. CoCert certified all 120. The fresh report gives this breakdown under `q1.markers.Eurostat.by_time`.
+Table 4 divides the certified count for each method by the reference positives for the same scenario. The gain in percentage points is `100 * (CoCert - Separate) / reference_positives`. For example, on HydSys-PS6 the withheld gain is `100 * (7793 - 4872) / 18482 = 15.80` after rounding. Subtracting the displayed recalls would give 15.81. The same denominator applies when both methods receive the split total. The four scenarios with known totals are HydSys-PS6, MetroPT2, OYICD-FS and OYICD-LE.
 
-The [matched window comparison](evidence/window-selection.csv) uses the 152,471 requests that admit all nine pairs. Each extension counts complete checkpoint intervals outside the boundary. At TV 0.1, with the split total withheld, the three choices (1,1), (2,2) and (4,4) yield 19,936 certifications versus 15,698 for Separate (+27.0%). On HydSys and OYICD these windows also have equal durations, and the counts are 7,007 versus 5,532 (+26.7%). All nine pairs yield 25,974 versus 18,140 (+43.2%). Adding pairs also changes the set of qualifying shifts, so the difference does not isolate asymmetry.
+With the total withheld, CoCert certified more shifts in six scenarios and tied on Eurostat. Recall gains ranged from 0.95 to 15.80 percentage points. Every remaining reference positive admits a common split within the threshold, including one OYICD-LE input checked separately at equality. The resulting per-scenario recall is the ceiling under fractional splits. Supplying the total yielded gains over Separate of 2.23–11.59 points on the four eligible scenarios.
+
+[Figure 3](evidence/thresholds.csv) compares six methods at 85 TV thresholds. Each arrow marks the largest **count difference** within its scenario, breaking ties at the lowest threshold. Its label gives the ratio of the two counts at that threshold. At the Eurostat marker, 18 requests fall on weekly checkpoints and 102 fall between checkpoints. Separate certified 18 and two, respectively. CoCert certified all 120. The fresh report gives this breakdown under `q1.markers.Eurostat.by_time`.
+
+The [matched window comparison](evidence/window-selection.csv) uses the requests in the *All nine pairs* column of Table 3. Each extension counts complete checkpoint intervals outside the boundary. For HydSys-PS6, the three pairs (1,1), (2,2) and (4,4) give 3,443 certifications versus 2,371 for Separate. The same requests with all nine pairs give 5,539 versus 3,381. Adding pairs changes which shifts qualify, so this comparison cannot isolate asymmetry. See [integer constraints](../../docs/INTEGER_DOMAIN.md) for the separate experiment on whole readings.
 
 The [case studies](evidence/case-studies.json) retain the HydSys bin constraints and the OYICD-LE boundary example. The checker computes the TV excess of the numerical proposal and verifies the separate compatible split at equality. The original response remains `undecided`. The saved report checks these examples and the aggregate counts. A fresh Q1 run solves the individual queries.
 
 ### Q2 · Verifiability
 
-[Table 5](evidence/verification.csv.gz) counts distinct inputs. The 310,560 requests reduce to 304,645 inputs and 304,644 verified answers. Two HydSys requests with certified shifts share one input. The checker verified each answer once, including the input digest and rational arithmetic, after loading and decoding the record.
+[Table 5](evidence/verification.csv.gz) counts each distinct answered input once. Two HydSys requests with certified shifts share one input. Verification includes checking the input digest and the proof with rational arithmetic after loading and decoding the record.
 
-The `positive_pairs` field counts nonzero certificate weights for shifts proved only jointly. The fresh checker drops zero-weight pairs and rechecks the reduced proof. Two pairs sufficed for 8,682 of 10,923 such answers. The file records nanoseconds and JSON bytes per input. Sizes exclude the histograms and trailing newline. Exclude the single undecided row, then compute the median and nearest-rank 95th percentile over all answers. Divide by 1,000,000 for milliseconds or 1,024 for KiB. The [integer experiment](../../docs/INTEGER_DOMAIN.md) uses a separate population.
+Exclude the undecided input. Within each answer type, compute the median and the nearest-rank 95th percentile. Divide nanoseconds by 1,000,000 for milliseconds and JSON bytes by 1,024 for KiB. Sizes exclude the histograms and trailing newline. Median times were 0.72 ms for shifts established by a single pair, 0.96 ms for joint proofs and 1.11 ms for compatible splits.
+
+The `positive_pairs` field counts nonzero certificate weights for shifts proved only jointly. The fresh checker drops zero-weight pairs and rechecks the reduced proof. Two pairs sufficed for 8,682 of 10,923 joint answers (79.5%).
 
 ### Q3 · Scalability
 
+Across the individual scenarios, CoCert answered 74.53–99.17% of requests without a solver. On OYICD-LE, Screen accounted for 52 of the 961 additional certifications and Solve for 909.
+
 - [Figure 4](evidence/latency.csv.gz) uses all 120 Eurostat inputs and 128 distinct inputs sampled without replacement in each other scenario (seed 20261222), giving 888 inputs per engine. CoCert uses Screen. The four baselines are Adaptive LP (HiGHS and Gurobi) and Symb-SMT (Z3 and cvc5), all without Screen. Count timeouts as 10,000 ms and interpolate the 95th percentile linearly. Divide the smallest baseline median by the CoCert median within each scenario. The published ratios range from 2.33× to 6.04×. This comparison includes the benefit of screening.
-- [Table 6](evidence/ablation.csv.gz) uses the same 888 inputs with Screen off and on. Take the median of three trials per input, then the median across inputs. Of the 888, 33 have an empty boundary, Screen resolves another 774 and 81 require a solver. All four methods use the same screening procedure in the On columns. The SOCP and direct QP use Clarabel. With Screen on, compute the full-sample P95 by linear interpolation over input medians. For the 81 solver inputs, divide each Adaptive LP median by the CoCert median (20.6× with Gurobi, 26.5× with HiGHS). CoCert and direct QP took 4.07 and 3.99 ms at the median.
+- [Table 6](evidence/ablation.csv.gz) uses the same inputs with Screen off and on. The switch covers InitialScreen, Refine and PairScreen (Algorithm 1, lines 6–8). Empty boundaries are handled directly in both modes. Take the median of three trials per input, then the median across inputs. Both modes use the same solver subset, defined by the 81 inputs that reached Solve **with Screen on**. The direct check resolved 33 inputs and Screen resolved 774. All four methods use the same screening procedure in the On columns. The SOCP and direct QP use Clarabel. With Screen on, compute the full-sample P95 by linear interpolation over input medians. For the 81 solver inputs, divide each Adaptive LP median by the CoCert median (20.6× with Gurobi, 26.5× with HiGHS). CoCert and direct QP took 4.07 and 3.99 ms at the median.
 - [Figure 5](evidence/scaling.csv.gz) varies the number of window pairs at 32 bins and the number of bins at eight pairs. The sweeps overlap at (8, 32). Each size has four groups of 16 inputs, covering both decisions with and without a solver. For each input, select the trial with the median total time and retain its stage times. Plot the medians over 16 inputs per size for shifts requiring Solve (`joint_shift`). The `proof_ms` column combines recovery and verification. Multiply the median nonzero weight count (`positive_pairs`) by the bin count to obtain the number of weighted terms. The saved counts cover the pair sweep and both 4,096-cell endpoints. These endpoints involve 384 and 4,096 weighted terms. A fresh run records the counts for all joint shifts.

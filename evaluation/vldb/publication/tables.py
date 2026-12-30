@@ -24,7 +24,15 @@ HEADERS = {
         "nine_pairs",
         "reference_positives",
     ),
-    "grid-recall": ("scenario", "separate_pct", "cocert_pct", "gain_pp", "known_gain_pp"),
+    "grid-recall": (
+        "scenario",
+        "separate_pct",
+        "cocert_pct",
+        "gain_pp",
+        "known_separate_pct",
+        "known_cocert_pct",
+        "known_gain_pp",
+    ),
     "grid-evidence": ("answer", "inputs", "median_ms", "p95_ms", "median_KiB", "p95_KiB"),
     "solver-ablation": ("method", "off_ms", "on_ms", "p95_on_ms", "solver_off_ms", "solver_on_ms"),
 }
@@ -32,20 +40,25 @@ LABELS = {
     "one": "Shift from one pair",
     "shared": "Shift only jointly",
     "compatible": "Compatible split",
-    "overall": "Overall",
 }
 METHODS = ("CoCert (SOCP)", "Direct QP", "Adaptive LP (Gurobi)", "Adaptive LP (HiGHS)")
 
 
+def percentages(scores, positives):
+    """Each gain uses the difference in counts before rounding either recall."""
+    if scores is None:
+        return None, None, None
+    if scores.get("reference_positives", positives) != positives:
+        raise ValueError("Split-total comparisons require the same reference positives")
+    sep, cc = scores["separate"], scores["cocert"]
+    if not (0 <= sep <= positives and 0 <= cc <= positives):
+        raise ValueError("Certified count exceeds the reference population")
+    return 100 * sep / positives, 100 * cc / positives, 100 * (cc - sep) / positives
+
+
 def counts(q1):
+    """Table 3 covers every scenario. Table 4 requires a nonzero recall denominator."""
     workload, recall = [], []
-    total = [0] * 4
-    hits = [0, 0]
-
-    def percentages(label, n, sep, cc, known=None):
-        fixed = None if known is None else 100 * (known["cocert"] - known["separate"]) / n
-        return label, 100 * sep / n, 100 * cc / n, 100 * (cc - sep) / n, fixed
-
     for name, spacing in SPACING.items():
         if name not in q1["scenarios"]:
             continue
@@ -53,18 +66,10 @@ def counts(q1):
         n = row["reference_positives"]
         sizes = (row["requests"], row["distinct"], row["nine_pairs"], n)
         workload.append((name, row.get("checkpoints", spacing), *sizes))
-        for i, value in enumerate(sizes):
-            total[i] += value or 0
         if n:
             scores = row.get("without_total", row)
             known = row.get("with_total", q1.get("known_by_scenario", {}).get(name))
-            values = scores["separate"], scores["cocert"]
-            recall.append(percentages(name, n, *values, known))
-            for i, v in enumerate(values):
-                hits[i] += v
-    workload.append(("Total", None, *total[:3], total[3] if recall else None))
-    if recall:
-        recall.append(percentages("Overall", total[3], *hits))
+            recall.append((name, *percentages(scores, n), *percentages(known, n)))
     return workload, recall
 
 
@@ -121,21 +126,18 @@ def render(out, q1, q2, stats, *, published):
             writer.writerow(HEADERS[name])
             writer.writerows(rows)
         lines = [
-            " & ".join(cell(v, name == "grid-recall" and j >= 3) for j, v in enumerate(row))
+            " & ".join(
+                cell(v, field.endswith("_pp")) for field, v in zip(HEADERS[name], row, strict=True)
+            )
             + r" \\"
             for row in rows
         ]
         template = templates[name]
-        if not published:
-            # Partial runs can have fewer scenarios, other timings or no solver inputs.
-            title = {
-                "checkpoint-data": "Archive scenarios in this run.",
-                "grid-recall": "Recall at TV~0.1 and gain in percentage points.",
-                "grid-evidence": "Verification cost per answer.",
-                "solver-ablation": "Median and P95 query latency (ms).",
-            }[name]
-            old = template.splitlines()[1]
-            template = template.replace(old, r"\caption{\textbf{" + title + "}}")
-            if name == "solver-ablation":
-                template = template.replace("subset (81)", f"subset ({stats['solver_inputs']})")
+        if not published and name == "checkpoint-data" and len(rows) != len(SPACING):
+            # Reduced runs need a caption that does not assume all seven scenarios.
+            template = template.replace(
+                template.splitlines()[1], r"\caption{\textbf{Archive scenarios in this run.}}"
+            )
+        if name == "solver-ablation":
+            template = template.replace("%%SOLVER_INPUTS%%", str(stats["solver_inputs"]))
         (out / (name + ".tex")).write_text(template.replace("%%ROWS%%", "\n".join(lines)))

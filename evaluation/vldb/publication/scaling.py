@@ -59,7 +59,7 @@ def draw(rows, output, source):
         ax.set_xticks(range(7), list(map(str, ticks)))
         ax.set_xlabel(mathtext(label), fontsize=7.2, labelpad=2.1)
         ax.set_axisbelow(True)
-        ax.grid(axis="y", color=ink, lw=0.22)
+        ax.grid(axis="y", color="#cccccc", lw=0.22)
         ax.tick_params(axis="both", length=2, pad=1.7, width=0.55, labelsize=6.25)
         ax.spines[["top", "right"]].set_visible(False)
         ax.spines[["bottom", "left"]].set_color(ink)

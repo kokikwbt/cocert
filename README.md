@@ -24,22 +24,32 @@ python3 -I -S scripts/verify_offline.py examples/metropt2.jsonl examples/metropt
 
 ## Reproduce the VLDB figures and tables
 
-To rebuild **Figures 1–5 and Tables 1–6** from the bundled records, run the following commands in the repository root.
+To reproduce **Tables 3–6** from the bundled records, run this command from the repository root with Python 3.11. It uses only the standard library. If you ran `uv sync` above, you can use `.venv/bin/python` in place of `python3`.
+
+```sh
+python3 -I -S evaluation/vldb/render.py --tables-only --out runs/paper-tables
+```
+
+Open `runs/paper-tables/tables/` for the LaTeX and CSV files. Table 3 describes each archive scenario. Table 4 compares recall with the split total withheld and supplied. Table 5 groups verification costs by answer type. Table 6 compares query latency with and without screening on the same inputs.
+
+To rebuild **Figures 1–5 and Tables 1–6** together, install the plotting dependencies and run the renderer in a new directory.
 
 ```sh
 uv sync --frozen --extra figures
 .venv/bin/python evaluation/vldb/render.py --out runs/published
 ```
 
-Open `runs/published/figures/` for the seven PDF panels and `runs/published/tables/` for the LaTeX tables and numeric CSV files. The [evaluation guide](evaluation/vldb/README.md#figures-and-tables) maps each file to the paper. To verify the saved results with the Python standard library alone, run `python3 -I -S evaluation/vldb/evidence/reproduce.py --output runs/results.json`.
+The [evaluation guide](evaluation/vldb/README.md#figures-and-tables) maps each file in `runs/published/` to the paper and explains the calculations. Both commands use the recorded timings. To measure performance on your machine, [rerun the experiments](#rerun-from-source-data).
+
+## Results
+
+Each request compares several window pairs at one time. When that time falls between checkpoints, the **split total** is the number of readings from the preceding checkpoint up to, but excluding, the comparison time. The main experiments withhold this count, allow fractional splits and use a total variation (TV) threshold of 0.1.
 
 | Question | Published result |
 | --- | --- |
-| Q1 · Effectiveness | CoCert certified 37,563 shifts versus 26,640 for independent comparisons, a 41.0% increase. With three equal extensions the gain was 27.0% on the requests admitting all nine pairs. |
-| Q2 · Verifiability | Checking 304,644 answers took 1.07 ms at the median and 4.13 ms at the 95th percentile. |
-| Q3 · Scalability | CoCert answered 95.07% of requests without a solver. Under identical screening, P95 latency was 6.53 ms for CoCert and 60–77 ms for Adaptive LP. On the 81 inputs requiring a solver, the ratios of Adaptive LP to CoCert median times were 20.6× and 26.5×. |
-
-The main comparison uses a total variation (TV) threshold of 0.1 and withholds the split total, the number of boundary readings before the comparison time. The speedups compare CoCert with Adaptive LP using Gurobi and HiGHS, respectively. Direct QP and CoCert had similar median times on the solver subset.
+| Q1 · Effectiveness | CoCert certified more shifts than independent comparisons in six scenarios and tied in the seventh. Recall rose by 0.95–15.80 percentage points with the split total withheld and by 2.23–11.59 points in the four scenarios that supplied it. |
+| Q2 · Verifiability | The independent checker verified every returned certificate without a solver. Median times were 0.72 ms for a shift proved by one pair, 0.96 ms for a joint proof and 1.11 ms for a compatible split. |
+| Q3 · Scalability | Under identical screening, the 95th-percentile latency was 6.53 ms for CoCert and 60–77 ms for Adaptive LP. On the 81 inputs that required a solver, the Adaptive LP medians were 20.6× (Gurobi) and 26.5× (HiGHS) the CoCert median. Direct QP and CoCert had similar medians. |
 
 ## Rerun from source data
 

@@ -8,11 +8,11 @@ The [Figure 1 example](../examples/metropt2.jsonl) compares two pairs of windows
 
 | Stage | What it does | Implementation |
 | --- | --- | --- |
-| Screen | Try common splits, bound each pair separately, then look for conflicting requirements among pairs. | [Screen and PairScreen](../src/cocert/_screen.py), [Refine](../src/cocert/_histogram.py), [exact single-pair checks](../src/cocert/_split.py) |
+| Screen | For an unknown split total, InitialScreen tests common splits and tangent bounds. Refine checks each pair separately. PairScreen looks for conflicting requirements between pairs. | [InitialScreen and PairScreen](../src/cocert/_screen.py), [Refine](../src/cocert/_histogram.py), [exact single-pair checks](../src/cocert/_split.py) |
 | Solve | For unresolved queries, use one three-dimensional second-order cone for all pairs. A supplied split total fixes the denominators and gives a linear program. | [SOCP in Theorem 2](../src/cocert/backends/conic.py), [fixed-total LP](../src/cocert/backends/fixed.py) |
 | Verify | Recover a rational split or a lower bound and check it against the original counts. An unresolved recovery returns `undecided`. | [Recovery](../src/cocert/_certificate.py), [fixed-total certificates](../src/cocert/backends/fixed_certificates.py), [verification in Theorem 3](../src/cocert/verification.py) |
 
-When the boundary is empty or the threshold is at least one, the engine checks the answer directly. For a known split total, it uses fixed-total checks before the LP. For an unknown total, PairScreen considers at most ten combinations among the five highest-ranked window pairs. The [execution policy](../execution-policy.json) specifies the order.
+When the boundary is empty or the threshold is at least one, the engine checks the answer directly. For a known split total, it uses FixedScreen before the LP. For an unknown total, Screen covers lines 6–8 of Algorithm 1. InitialScreen is the first of those three steps. PairScreen considers at most ten combinations among the five highest-ranked window pairs. The [execution policy](../execution-policy.json) specifies the order.
 
 ## Why sharing matters
 
@@ -27,7 +27,7 @@ Each pair separately admits TV zero, so `bounds.separate` is `"0"`. The two pair
 
 ## Experiment outputs
 
-The [figure and table guide](../evaluation/vldb/README.md#figures-and-tables) connects each output to its data. Q1 compares independent decisions with a common split, including [matched window selections](../evaluation/vldb/rerun/windows.py). Q2 [checks certificates](../evaluation/vldb/check_packets.py) using exact arithmetic. Q3 measures [paired engines and shared screening](../evaluation/vldb/rerun/benchmark.py) separately from [scaling in the two input dimensions](../evaluation/vldb/rerun/scaling.py).
+The [table renderer](../evaluation/vldb/publication/tables.py) uses the same calculations for saved records and new measurements. [Table 3](DATA.md) defines the workload. In Q1, Table 4 compares independent decisions and common splits under both split-total conditions. Q1 also tests [matched window selections](../evaluation/vldb/rerun/windows.py) and [integer splits](INTEGER_DOMAIN.md). Q2 [checks certificates](../evaluation/vldb/check_packets.py) using exact arithmetic and reports costs by answer type in Table 5. Q3 compares [engines under identical screening](../evaluation/vldb/rerun/benchmark.py) in Table 6 and measures [scaling in the two input dimensions](../evaluation/vldb/rerun/scaling.py) in Figure 5.
 
 ## Further reading
 

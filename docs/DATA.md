@@ -11,7 +11,6 @@ The evaluation covers six datasets and seven scenarios. OYICD contributes two si
 | [OYICD](https://www.kaggle.com/datasets/inIT-OWL/one-year-industrial-component-degradation) · film speed | 0.512 s | 7,266 | 7,264 |
 | OYICD · cut lag error | 0.512 s | 7,266 | 7,266 |
 | [Scania Component X v3](https://researchdata.se/en/catalogue/dataset/2024-34) | 4 readouts | 250,068 | 250,068 |
-| **Total** | | **310,560** | **304,645** |
 
 ## Construct a request
 

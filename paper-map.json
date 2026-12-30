@@ -13,7 +13,7 @@
       ]
     },
     {
-      "name": "Screen, Refine and PairScreen",
+      "name": "InitialScreen, Refine and PairScreen",
       "paper": "Section 5.1, Algorithm 1",
       "files": [
         "src/cocert/_screen.py",
@@ -72,7 +72,7 @@
     },
     {
       "name": "Integer splits and enumeration",
-      "paper": "Proposition 5 and Section 6.3.3",
+      "paper": "Proposition 5 and Section 6.2.5",
       "files": [
         "src/cocert/integer.py",
         "src/cocert/verify_integer.py",

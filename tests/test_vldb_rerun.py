@@ -101,7 +101,8 @@ def test_rerun_on_source_counts_without_evidence(tmp_path):
     out = tmp_path / "trial"
     results = json.loads((out / "results.json").read_text())
     assert results["q1"]["without_total"]["distinct"] == 2
-    assert results["q2"]["table_5"]["overall"]["inputs"] == 2
+    assert results["q2"]["verified_inputs"] == 2
+    assert sum(r["inputs"] for r in results["q2"]["table_5"].values()) == 2
     assert results["q3"]["latency"]["all_cocert"]["n"] == 2
     assert len(results["scaling"]) == 12
     for name, n in (("thresholds", 170), ("ablation", 36), ("latency", 4), ("scaling", 54)):
@@ -125,8 +126,19 @@ def test_rerun_on_source_counts_without_evidence(tmp_path):
     assert (out / "window-selection.csv").read_bytes() == (
         tmp_path / "windows/window-selection.csv"
     ).read_bytes()
+    run(
+        "-I", "-S", "evaluation/vldb/render.py", "--tables-only", "--run", "trial",
+        "--out", "tables-only",
+    )
+    tables = tmp_path / "tables-only/tables"
+    subset = results["q3"]["ablation"]["solver_inputs"]
+    assert f"Solver subset ({subset})" in (tables / "solver-ablation.tex").read_text()
+    assert "Overall" not in (tables / "grid-evidence.tex").read_text()
+    assert "Total" not in (tables / "checkpoint-data.tex").read_text()
     if importlib.util.find_spec("matplotlib"):
         run("evaluation/vldb/render.py", "--run", "trial", "--out", "plots")
+        for path in tables.iterdir():
+            assert path.read_bytes() == (tmp_path / "plots/tables" / path.name).read_bytes()
         manifest = json.loads((tmp_path / "plots/manifest.json").read_text())
         assert manifest["source"] == "local" and set(manifest["skipped_figures"]) == {"1", "5"}
         assert "Gurobi" not in (tmp_path / "plots/tables/solver-ablation.tex").read_text()

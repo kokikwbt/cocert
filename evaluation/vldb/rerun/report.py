@@ -40,6 +40,9 @@ def metrics(c):
         counts["reference_positives"] = None
     counts["recall_pct"] = {k: ratio(100 * c[k + "_hits"], n) for k in ("separate", "cocert")}
     counts["gain_pp"] = ratio(100 * (c["cocert_hits"] - c["separate_hits"]), n)
+    upper = n - c["compatible_reference_positives"]
+    counts["recall_ceiling_pct"] = ratio(100 * upper, n) if upper == c["cocert_hits"] else None
+    counts["without_solver_pct"] = ratio(100 * c["without_solver"], c["requests"])
     return counts
 
 
@@ -217,19 +220,29 @@ def effectiveness(catalog, out):
 
 
 def verification(out, n):
+    return summarize_verification(rows(out / "verification.csv"), n)
+
+
+def summarize_verification(records, n):
+    """Table 5 counts one answer per input and uses nearest-rank P95 within each group."""
     groups = defaultdict(list)
-    seen = set()
+    seen, unresolved = set(), []
     two = 0
-    for row in rows(out / "verification.csv"):
-        assert row["id"] not in seen
-        seen.add(row["id"])
-        if row["group"] == "undecided":
-            continue
+    for row in records:
+        idx, group = int(row["id"]), row["group"]
+        assert idx not in seen
+        seen.add(idx)
         pair = int(row["ns"]), int(row["bytes"])
-        assert min(pair) > 0
-        groups[row["group"]].append(pair)
-        groups["overall"].append(pair)
-        two += row["positive_pairs"] == "2"
+        if group == "undecided":
+            assert pair == (0, 0)
+            unresolved.append(idx)
+            continue
+        assert group in ("one", "shared", "compatible") and min(pair) > 0
+        groups[group].append(pair)
+        if group == "shared":
+            support = int(row["positive_pairs"])
+            assert support >= 2
+            two += support == 2
     assert len(seen) == n
     table = {}
     for key, records in groups.items():
@@ -242,7 +255,13 @@ def verification(out, n):
             median_KiB=median(sizes) / 1024,
             p95_KiB=sizes[index] / 1024,
         )
-    return dict(table_5=table, undecided=n - len(groups["overall"]), two_pair_proofs=two)
+    return dict(
+        table_5=table,
+        verified_inputs=n - len(unresolved),
+        undecided=len(unresolved),
+        unresolved_inputs=unresolved,
+        two_pair_proofs=two,
+    )
 
 
 def latency_stats(values):
