@@ -7,7 +7,6 @@
 \newcommand{\binidx}{j}
 \newcommand{\pairidx}{k}
 \newcommand{\pairi}{i}
-\newcommand{\pairh}{h}
 \newcommand{\checkpoint}{t}
 \newcommand{\querytime}{\tau}
 \newcommand{\prevtime}{\checkpoint_-}
@@ -70,6 +69,7 @@
 
 % Convex reformulation and conservation lemma.
 \newcommand{\leftfrac}{a}
+\newcommand{\sideproduct}[1]{#1\cdot(1-#1)}
 \newcommand{\residual}{n}
 \newcommand{\residualvec}{\mathbf{\residual}}
 \newcommand{\scaledexcess}{g}
@@ -79,13 +79,12 @@
 \newcommand{\discrepancy}{\rho}
 \newcommand{\homscale}{\chi}
 \newcommand{\affineinput}{\mathbf{z}}
-\newcommand{\affineoffset}{b}
+\newcommand{\affineoffset}{\bar{\leftfrac}}
 \newcommand{\affineslope}{m}
 \newcommand{\commonaffine}{\sigma}
 \newcommand{\partialcount}{z}
 
 % Lower bounds, certificates and optimality conditions.
-\newcommand{\scalararg}{z}
 \newcommand{\weight}{\lambda}
 \newcommand{\weightvec}{\boldsymbol{\weight}}
 \newcommand{\slope}{\alpha}
@@ -99,7 +98,6 @@
 \newcommand{\qpvalue}{\theta}
 \newcommand{\qpupper}{\eta}
 \newcommand{\qpabs}{\widehat{\absvar}}
-\newcommand{\qpabsvec}{\widehat{\mathbf{\absvar}}}
 \newcommand{\qpweight}{\pi}
 \newcommand{\qpmult}{\nu}
 \newcommand{\weightnorm}{Z}
@@ -108,12 +106,12 @@
 \newcommand{\costvec}{\mathbf{\unitcost}}
 
 % Integer hardness proof.
-\newcommand{\nvertices}{n}
+\newcommand{\nvertices}{V}
 \newcommand{\targetsize}{r}
 \newcommand{\denominator}{b}
 \newcommand{\edgevar}{e}
-\newcommand{\vertexi}{i}
-\newcommand{\vertexh}{h}
+\newcommand{\firstvertex}{\binidx_1}
+\newcommand{\secondvertex}{\binidx_2}
 \newcommand{\windowsize}{N}
 \newcommand{\auxcount}{G}
 \newcommand{\prevmax}{D}
@@ -126,7 +124,6 @@
 \newcommand{\missingvalue}{\bot}
 \newcommand{\screenmargin}{\xi}
 \newcommand{\pairbound}{\gamma}
-\newcommand{\pairbounds}{\boldsymbol{\pairbound}}
 \newcommand{\minfrac}{\leftfrac_{\min}}
 \newcommand{\maxfrac}{\leftfrac_{\max}}
 \newcommand{\optfrac}{\leftfrac^{\optmark}}
@@ -158,11 +155,5 @@
 \newcommand{\procSOCP}{SolveSOCP}
 \newcommand{\procVerify}{RecoverCheck}
 
-% Evaluation indices and sampling.
-\newcommand{\leftextent}{i}
-\newcommand{\rightextent}{j}
+% Evaluation sample size.
 \newcommand{\nreadouts}{N_{\rm S}}
-\newcommand{\blocksize}{m}
-\newcommand{\blockidx}{i}
-\newcommand{\queryblock}{\blockidx_{\querytime}}
-\newcommand{\prevblock}{\blockidx_-}

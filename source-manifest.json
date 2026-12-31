@@ -27,7 +27,7 @@
     },
     {
       "file": "evaluation/vldb/publication/method.py",
-      "sha256": "0f278a21be80fd9cd7183f09c4a17152648be32abe304f754994887445943ac2"
+      "sha256": "246fa0482b9c763176f6fa3aa8880136afb6e6f88f688116e7ca0088506d9729"
     },
     {
       "file": "evaluation/vldb/publication/notation.py",

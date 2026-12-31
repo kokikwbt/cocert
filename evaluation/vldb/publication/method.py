@@ -145,7 +145,7 @@ def windows():
     histogram_frame(ax, left, 5, right - left, 56, INTERVAL)
     ax.plot([cut, cut], [6, 60], color=GRAY, linewidth=0.75, linestyle=(0, (1, 2)))
     text(ax, 34, 67.5, r"Before $\querytime$", color=TEAL)
-    text(ax, 149, 67.5, r"After $\querytime$", color=PURPLE)
+    text(ax, 151, 67.5, r"From $\querytime$ onward", color=PURPLE)
     for position, label in [
         (left, r"$\prevtime$"),
         (cut, r"$\querytime$"),
