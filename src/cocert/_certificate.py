@@ -18,15 +18,14 @@ _DENOMINATOR_LIMIT = 10**9
 def _prefer_compact(weights, alpha):
     """Estimate denominator growth before expanding and sorting the slopes.
 
-    Only rows with positive weight contribute. Cancellation can make the final
-    bound smaller, so this estimate only orders two independently checked proofs.
+    Only rows with positive weight contribute. The estimate selects which
+    representation to try first. Each candidate must pass exact verification.
     """
     digits = sys.get_int_max_str_digits()
     if not digits:
         return False
     bits = int(digits * log2(10))
-    # Each slope was approximated with a bounded denominator. Small problems
-    # cannot exhaust the bit budget when all denominators are coprime.
+    # Skip the LCM calculation if the product of all denominators fits.
     if len(weights) * len(alpha[0]) * _DENOMINATOR_LIMIT.bit_length() <= bits:
         return False
     common = 1
@@ -105,8 +104,7 @@ def certificate(
                     return certificate(q, e, candidate=r, _alternative=_alternative,
                                        _refined=_refined, _compact=True, _probe=True)
                 except (AssertionError, ArithmeticError):
-                    # The shorter representation can lose a strict margin.
-                    # Resume the original path with the unmodified coefficients.
+                    # Retry with the full coefficients if rounding lost the strict margin.
                     pass
         z = sum(w)
         w = [v / z for v in w]

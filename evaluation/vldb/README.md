@@ -36,7 +36,7 @@ Tables 1–2 describe the methods and notation. For each of Tables 3–6, open `
 
 The fragments use the paper macros `\method` and `\Separate`, the included `notation.tex` and `table-references.bib`, and the packages `amsmath`, `amssymb` and `booktabs`. Table 6 refers to the Figure 4 label `fig:query-latency`. The [table tests](../../tests/test_vldb_publication.py) compare the four generated LaTeX files with the SHA-256 digests of the manuscript fragments.
 
-A fresh render checks the completed run and its file hashes. A missing dataset, an unfinished threshold sweep or a reduced synthetic grid leaves the corresponding plot out of the output. The manifest gives the reason. A trial can use fewer engines or scenarios, and all numeric tables reflect that selection. Table 4 omits scenarios with no reference positives. If none qualify, the renderer omits Table 4.
+For a new run, the renderer checks the file hashes and lists omitted figures in `manifest.json`. Figure 2 is always drawn when plotting is enabled. Figure 1 needs the MetroPT2 trace, Figure 3 a fully resolved threshold sweep, Figure 4 the Q3 engine timings and Figure 5 all 13 synthetic sizes. Figures 3–4 can show a subset of scenarios. Table 4 includes only scenarios with reference positives and is omitted if none qualify.
 
 ## A first run without credentials
 
@@ -100,7 +100,7 @@ This step also extracts the Figure 1 pressure trace (`metropt2.csv`) and reconst
 
 ### 3. Solve and measure
 
-The complete comparison needs a working Gurobi license. Select the installation and profile together. The setup below runs all published methods.
+The complete comparison needs a working Gurobi license. Select the installation and profile together. The commands below run all five engines in Figure 4.
 
 ```sh
 uv sync --frozen --extra benchmark --extra commercial --extra figures
@@ -139,6 +139,7 @@ To run individual comparisons, use the following commands.
 .venv/bin/python evaluation/vldb/run.py run --catalog runs/catalog \
   --out runs/engines --tasks q3 --profile paper --limit 128
 # Q3. Run all 832 synthetic inputs and plot the two size sweeps.
+uv sync --frozen --extra figures
 .venv/bin/python evaluation/vldb/run.py run --tasks scale --out runs/scale
 .venv/bin/python evaluation/vldb/render.py --run runs/scale --out runs/scale-plots
 ```
@@ -158,7 +159,7 @@ To run individual comparisons, use the following commands.
 | Q1, integer constraints | `decisions.sqlite` preserves the original decision, any auxiliary split and the integer result for each eligible input and total. |
 | Table 5 | `verification.csv` records one isolated standard-library check per distinct answered input. |
 | Figure 4 | `latency.csv` includes the common sample (`sample=1`) and the remaining CoCert calls (`sample=0`). A watchdog timeout contributes 10,000 ms. |
-| Table 6 | `ablation.csv` contains all three repetitions per input, engine and screening mode. `solver_subset` identifies the inputs that need Solve after screening. |
+| Table 6 | `ablation.csv` contains all three repetitions per input, engine and screening mode. `solver_subset` identifies the inputs that reached Solve with Screen enabled. |
 | Figure 5 | `fixtures.json` and `scaling.csv` record the synthetic queries by seed and digest, exact expected values and stage times. Use `backend=socp` and `case=joint_shift` for the plotted curves. |
 
 ## Live downloads
@@ -199,9 +200,9 @@ The [case studies](evidence/case-studies.json) retain the HydSys bin constraints
 
 ### Q2 · Verifiability
 
-[Table 5](evidence/verification.csv.gz) counts each distinct answered input once. Two HydSys requests with certified shifts share one input. Verification includes checking the input digest and the proof with rational arithmetic after loading and decoding the record.
+[Table 5](evidence/verification.csv.gz) counts each answered input once. A shift belongs to the single-pair group if Separate also certifies it, regardless of the proof stored by CoCert. The joint group contains the remaining certified shifts. The third group contains compatible splits. The checker verifies the input digest and the rational proof after loading and decoding the record.
 
-Exclude the undecided input. Within each answer type, compute the median and the nearest-rank 95th percentile. Divide nanoseconds by 1,000,000 for milliseconds and JSON bytes by 1,024 for KiB. Sizes exclude the histograms and trailing newline. Median times were 0.72 ms for shifts established by a single pair, 0.96 ms for joint proofs and 1.11 ms for compatible splits.
+Within each group, compute the median and nearest-rank 95th percentile. Convert nanoseconds to milliseconds and divide JSON bytes by 1,024 for KiB. Sizes exclude the histograms and trailing newline. Median verification times were 0.72 ms when one pair sufficed, 0.96 ms when joint comparison was necessary and 1.11 ms for a compatible split.
 
 The `positive_pairs` field counts nonzero certificate weights for shifts proved only jointly. The fresh checker drops zero-weight pairs and rechecks the reduced proof. Two pairs sufficed for 8,682 of 10,923 joint answers (79.5%).
 
@@ -209,6 +210,6 @@ The `positive_pairs` field counts nonzero certificate weights for shifts proved 
 
 Across the individual scenarios, CoCert answered 74.53–99.17% of requests without a solver. On OYICD-LE, Screen accounted for 52 of the 961 additional certifications and Solve for 909.
 
-- [Figure 4](evidence/latency.csv.gz) uses all 120 Eurostat inputs and 128 distinct inputs sampled without replacement in each other scenario (seed 20261222), giving 888 inputs per engine. CoCert uses Screen. The four baselines are Adaptive LP (HiGHS and Gurobi) and Symb-SMT (Z3 and cvc5), all without Screen. Count timeouts as 10,000 ms and interpolate the 95th percentile linearly. Divide the smallest baseline median by the CoCert median within each scenario. The published ratios range from 2.33× to 6.04×. This comparison includes the benefit of screening.
+- [Figure 4](evidence/latency.csv.gz) uses all 120 Eurostat inputs and 128 distinct inputs sampled without replacement in each other scenario (seed 20261222), giving 888 inputs per engine. CoCert uses Screen. The four baselines are Adaptive LP (HiGHS and Gurobi) and Symb-SMT (Z3 and cvc5), all without Screen. Count timeouts as 10,000 ms and interpolate the 95th percentile linearly. Divide the smallest baseline median by the CoCert median within each scenario. The ratios in Figure 4 range from 2.33× to 6.04×. This comparison includes the benefit of screening.
 - [Table 6](evidence/ablation.csv.gz) uses the same inputs with Screen off and on. The switch covers InitialScreen, Refine and PairScreen (Algorithm 1, lines 6–8). Empty boundaries are handled directly in both modes. Take the median of three trials per input, then the median across inputs. Both modes use the same solver subset, defined by the 81 inputs that reached Solve **with Screen on**. The direct check resolved 33 inputs and Screen resolved 774. All four methods use the same screening procedure in the On columns. The SOCP and direct QP use Clarabel. With Screen on, compute the full-sample P95 by linear interpolation over input medians. For the 81 solver inputs, divide each Adaptive LP median by the CoCert median (20.6× with Gurobi, 26.5× with HiGHS). CoCert and direct QP took 4.07 and 3.99 ms at the median.
-- [Figure 5](evidence/scaling.csv.gz) varies the number of window pairs at 32 bins and the number of bins at eight pairs. The sweeps overlap at (8, 32). Each size has four groups of 16 inputs, covering both decisions with and without a solver. For each input, select the trial with the median total time and retain its stage times. Plot the medians over 16 inputs per size for shifts requiring Solve (`joint_shift`). The `proof_ms` column combines recovery and verification. Multiply the median nonzero weight count (`positive_pairs`) by the bin count to obtain the number of weighted terms. The saved counts cover the pair sweep and both 4,096-cell endpoints. These endpoints involve 384 and 4,096 weighted terms. A fresh run records the counts for all joint shifts.
+- [Figure 5](evidence/scaling.csv.gz) varies the number of window pairs at 32 bins and the number of bins at eight pairs. The sweeps overlap at (8, 32). Each size has four groups of 16 inputs, covering both decisions with and without a solver. For each input, select the trial with the median total time and retain its stage times. Plot the medians over 16 inputs per size for shifts that reached Solve (`joint_shift`). The `proof_ms` column combines recovery and verification. Multiply the median nonzero weight count (`positive_pairs`) by the bin count to obtain the number of weighted terms. The saved counts cover the pair sweep and both 4,096-cell endpoints. These endpoints involve 384 and 4,096 weighted terms. A fresh run records the counts for all joint shifts.

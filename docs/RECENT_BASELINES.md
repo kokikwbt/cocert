@@ -34,4 +34,4 @@ The [evaluation guide](../evaluation/vldb/README.md) describes the 10-second com
 
 ## Additional adapters
 
-[`cocert.baselines.recent`](../src/cocert/baselines/recent/__init__.py) also exports `minimum_tv_bounds` for independent probability ranges, `eris_lp` for a supplied total, `conditional_lp` for a grid of candidate totals and `mmd_tv` for a one-sided bound using integer counts and known sample sizes. The six methods in Figure 3 are available through `cocert compare`.
+[`cocert.baselines.recent`](../src/cocert/baselines/recent/__init__.py) also exports `minimum_tv_bounds` for bounds on the minimum TV between two sets of distributions, `eris_lp` for a supplied total, `conditional_lp` for a grid of candidate totals and `mmd_tv` for a one-sided bound using integer counts and known sample sizes. The six methods in Figure 3 are available through `cocert compare`.

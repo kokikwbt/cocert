@@ -1,4 +1,4 @@
-"""Author-example median bandwidth with outward-rational kernel bounds."""
+"""Use the median pairwise distance as bandwidth and bound the kernel by outward rounding."""
 
 from decimal import Decimal,localcontext,ROUND_FLOOR,ROUND_CEILING
 from fractions import Fraction as F

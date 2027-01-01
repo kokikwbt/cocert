@@ -2,7 +2,7 @@
 
 
 def minimum_tv_bounds(query, total=None, **options):
-    """Return one-sided bounds between independently specified probability cores."""
+    """Bound the minimum TV between the two sets of admissible distributions."""
     from .minimum_tv.model import bounds
     return bounds(query, total, **options)
 

@@ -23,7 +23,7 @@ For a reporting date exactly at a checkpoint, set the boundary histogram to zero
 - **Chicago Crimes.** Count incidents by district, date and crime category in 2015–2017. Anchor the eight-day grid on 5 January 2015. Query the first and fifteenth of each month in 2016 in 22 districts.
 - **Eurostat.** Use weekly counts by age group. Query each month start in 2020–2024. Complete, additive counts yield 60 dates each for Spain and France and none for Germany. Eurostat has no finer reference for recall.
 - **HydSys and OYICD.** Form blocks of ten readings at 100 Hz for PS6 and four readings at 250 Hz for OYICD. Query the midpoint of each checkpoint interval.
-- **MetroPT2.** For TP3, motor current and oil temperature, take the first ten-reading block ending at or after each hourly target measured from the start. A gap longer than two seconds breaks continuity. Figure 1 uses a separate illustration with ten-minute checkpoints and a pressure boundary of 7 bar.
+- **MetroPT2.** For TP3, motor current and oil temperature, use the first ten-reading block ending at or after each hourly target measured from the start. A gap longer than two seconds breaks continuity. Figure 1 uses a separate illustration with ten-minute checkpoints and a pressure boundary of 7 bar.
 - **Scania.** Preserve the supplied bins and fractional counts. For `N` valid readouts, query zero-based indices `floor((N−1)/2)` and `floor(3(N−1)/4)`. Increasing times, nondecreasing counts and valid windows leave 25,788 vehicles.
 
 For HydSys, OYICD and MetroPT2, use eight quantile bins per signal and merge duplicate edges. Only these four scenarios also supply a split total from their sampling schedule. The main comparison withholds it for every scenario.

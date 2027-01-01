@@ -101,8 +101,8 @@ def test_fixed_totals_are_reused(
 
     q = dict(A=[[1, 0], [1, 2]], B=boundary, C=[[0, 1], [2, 1]])
     a, b, c = api.fraction_arrays(q)
-    # Count only the histograms passed to the solver. The independent checker
-    # must still reconstruct and validate its own denominators.
+    # Count only sums used by the solver. Verification recomputes the
+    # denominators from the input histograms.
     calls = {id(row): 0 for row in [*a, b, *c]}
 
     def counted_sum(values):

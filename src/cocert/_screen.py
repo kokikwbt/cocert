@@ -57,7 +57,7 @@ def threshold(
             - epsilon
         )
 
-    # A common midpoint can certify low change.
+    # Test whether splitting each bin equally keeps every pair within the threshold.
     point = b * 0.5
     g = residual(point)
     if g.max() < -1e-8:
@@ -69,7 +69,7 @@ def threshold(
             seconds=time.perf_counter() - started,
             solver_called=False,
         )
-    # Tangent bounds rank the windows for refinement.
+    # A positive tangent bound can certify a shift from one pair.
     s0 = 0.5
     nc = a / W[:, None] - ac[:, None] * P / W[:, None] ** 2
     nn = nc + point / W[:, None] - s0 * P / W[:, None] ** 2
@@ -109,7 +109,7 @@ def threshold(
             )
     from ._histogram import minimum_unrecorded_cut
 
-    # Refine windows in descending bound order.
+    # Refine pairs in descending order of their midpoint bounds.
     for k in np.argsort(-gamma, kind="stable"):
         single = minimum_unrecorded_cut(A[k], B, C[k])
         if single["value"] > epsilon + 1e-8:
@@ -150,8 +150,7 @@ def threshold(
                     seconds=time.perf_counter() - started,
                     solver_called=False,
                 )
-    # Retain all the preceding shared witnesses before switching to exact
-    # screening if a normalized endpoint can round to zero or one.
+    # Use exact screening if a normalized endpoint can round to zero or one.
     if np.any(np.minimum(ac, c.sum(1)) <= np.finfo(float).eps * W):
         raise FloatingPointError("Insufficient precision for normalized endpoints")
     # Send unresolved queries to the selected solver.

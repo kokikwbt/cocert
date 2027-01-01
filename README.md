@@ -24,7 +24,7 @@ python3 -I -S scripts/verify_offline.py examples/metropt2.jsonl examples/metropt
 
 ## Reproduce the VLDB figures and tables
 
-To reproduce **Tables 3–6** from the bundled records, run this command from the repository root with Python 3.11. It uses only the standard library. If you ran `uv sync` above, you can use `.venv/bin/python` in place of `python3`.
+The renderer copies **Tables 1–2** from the templates and computes **Tables 3–6** from the bundled records. This command requires only the Python 3.11 standard library.
 
 ```sh
 python3 -I -S evaluation/vldb/render.py --tables-only --out runs/paper-tables
@@ -45,11 +45,11 @@ The [evaluation guide](evaluation/vldb/README.md#figures-and-tables) maps each f
 
 Each request compares several window pairs at one time. When that time falls between checkpoints, the **split total** is the number of readings from the preceding checkpoint up to, but excluding, the comparison time. The main experiments withhold this count, allow fractional splits and use a total variation (TV) threshold of 0.1.
 
-| Question | Published result |
+| Question | Result reported in the paper |
 | --- | --- |
 | Q1 · Effectiveness | CoCert certified more shifts than independent comparisons in six scenarios and tied in the seventh. Recall rose by 0.95–15.80 percentage points with the split total withheld and by 2.23–11.59 points in the four scenarios that supplied it. |
-| Q2 · Verifiability | The independent checker verified every returned certificate without a solver. Median times were 0.72 ms for a shift proved by one pair, 0.96 ms for a joint proof and 1.11 ms for a compatible split. |
-| Q3 · Scalability | Under identical screening, the 95th-percentile latency was 6.53 ms for CoCert and 60–77 ms for Adaptive LP. On the 81 inputs that required a solver, the Adaptive LP medians were 20.6× (Gurobi) and 26.5× (HiGHS) the CoCert median. Direct QP and CoCert had similar medians. |
+| Q2 · Verifiability | All 304,644 saved certificates passed verification without a solver. Median verification times were 0.72 ms when one pair sufficed, 0.96 ms when joint comparison was necessary and 1.11 ms for a compatible split. |
+| Q3 · Scalability | With identical screening, the 95th-percentile latency across sampled inputs was 6.53 ms for CoCert and 60–77 ms for Adaptive LP. On the 81 inputs that reached the solver, the Adaptive LP medians were 20.6× (Gurobi) and 26.5× (HiGHS) the CoCert median. Direct QP and CoCert had similar medians. |
 
 ## Rerun from source data
 

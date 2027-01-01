@@ -80,11 +80,11 @@ def minimum_tv(problem):
 
 
 def minimum_unrecorded_cut(before, boundary, after):
-    """Sharp minimum with neither bin values nor total mass at the cut.
+    """Minimize TV for one pair with an unknown split total.
 
-    Positive known mass on both sides is required. Two monotone envelopes
-    cross at the optimum; sweep their at most 2M breakpoints in O(M log M).
-    No clock-to-exposure interpolation or scalar stream is required.
+    Both windows must have positive counts outside the boundary interval.
+    Find the crossing of two monotone envelopes by sweeping at most 2M
+    breakpoints in O(M log M) time.
     """
     raw_B = np.asarray(boundary, float)
     initial = SplitHistogram(before, raw_B, after, float(raw_B.sum() / 2))

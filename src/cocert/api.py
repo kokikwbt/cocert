@@ -54,7 +54,7 @@ def _direct_certificate(query, epsilon, total):
 
 
 def _exact_screen(query, epsilon):
-    """Recover a proof from the original counts when floats lose a core."""
+    """Retry screening with exact counts when floating-point evaluation fails."""
     before, boundary, after = fraction_arrays(query)
     proof = dict(query, epsilon=rational_text(epsilon), stage="exact_screen")
 
@@ -88,7 +88,7 @@ def _exact_screen(query, epsilon):
 
 
 def _known_proposal(before, boundary, after, total, boundary_mass, totals, epsilon):
-    """Propose an index only. Reconstruct its allocation from the original counts."""
+    """Select a proof candidate or the LP. Return None to repeat screening exactly."""
     with np.errstate(all="raise"):
         a, b, c = (np.asarray(v, dtype=float) for v in (before, boundary, after))
         left, right = np.asarray(totals, dtype=float).T
@@ -297,8 +297,7 @@ class Engine:
                 stage = "direct"
             elif total is not None:
                 screened = method in SCREENED_KNOWN_METHODS
-                # A bad numerical proposal must not turn an exact answer into
-                # an undecided one. Solver-only controls never use the screen.
+                # Only screened methods retry with exact counts after a failed proposal.
                 for exact in (False, True):
                     try:
                         proof, stage = _known_certificate(
@@ -354,7 +353,7 @@ def query(query, epsilon="1/10", *, method="cocert", total=None):
 
 
 def compare(query, epsilon="1/10", *, total=None):
-    """Compare the six certification strategies in the main coverage table."""
+    """Compare the six methods in Figure 3 on the same histogram counts."""
     from .comparison import compare as compare_strategies
 
     return compare_strategies(query, epsilon, total=total)

@@ -102,7 +102,7 @@ def upper(a, b, c, x, d):
 
 
 def controls(a, b, c):
-    # Evaluate the same positive-denominator intervals as the release adapters.
+    # Both windows have positive totals for every admissible split.
     z = sum(b)
     band = interval = tight = raw = F(0)
     for pre, post in zip(a, c):

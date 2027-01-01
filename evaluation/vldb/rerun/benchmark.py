@@ -57,7 +57,7 @@ def reference(answers, idx):
 
 
 def figure(db, answers, out, methods, sample, rest, names):
-    # The five-engine sample is paired. Only CoCert runs on the remaining inputs.
+    # All selected engines share the sample. Only CoCert runs on the remaining inputs.
     path = out / "latency.csv"
     tmp = path.with_suffix(".tmp")
     with tmp.open("w", newline="") as stream, workers(methods) as engines:

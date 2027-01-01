@@ -91,7 +91,7 @@ def oracle(a, b, c):
     lower = 2 * (d2 - d1) / F(23, 10)
     y = d1 + F(9, 20) * lower
     assert 0 < y < F(1, 4)
-    # At s=1/2 the two window denominators agree. Use exact integer arithmetic.
+    # Splitting the boundary mass equally gives both windows the same total.
     p, q = (4 * y).as_integer_ratio()
     assert q <= 230000
     num = (a - c) * q + p * np.r_[b[:g], -b[g:]]

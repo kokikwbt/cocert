@@ -16,11 +16,10 @@ def _arrays(q):
 
 
 def verify(proof, query=None, *, total=None, epsilon=None):
-    """Check a proof against the requested counts and information condition.
+    """Return True for a certified shift and False for a compatible split.
 
-    ``total=None`` means an unknown split total. A known-total proof must be
-    checked with that externally supplied total. Known-total proofs cannot be
-    substituted for an unknown-total request.
+    Invalid proofs raise an exception. Pass the known split total explicitly.
+    With ``total=None``, the checker rejects proofs that rely on a supplied total.
     """
     A, B, C = _arrays(proof)
     ep = parse_rational(proof["epsilon"])

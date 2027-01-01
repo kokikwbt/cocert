@@ -1,10 +1,9 @@
-"""Section 4.4: replace absolute-value auxiliaries by selected norm facets.
+"""Optional SOCP variant that adds violated sign constraints as needed.
 
-The master retains x (M bin allocations), s (their total), v >= s squared,
-and eta (the residual bound). Violated sign facets refine the lower bound;
-full residuals at x provide an upper bound. After eight master solves the
-sparse SOCP fallback supplies another numerical candidate. Exact checking
-is performed by the certificate layer, not by solver tolerances.
+The reduced problem gives a lower bound. Evaluating all residuals at the
+proposed split gives an upper bound. If refinement stops without a candidate,
+the optional fallback solves the full sparse SOCP. The certificate checker
+verifies the resulting candidate.
 """
 
 import time

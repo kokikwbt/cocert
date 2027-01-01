@@ -1,4 +1,4 @@
-"""Plot certified request counts from the frozen threshold sweep."""
+"""Plot the number of certified requests at each TV threshold."""
 
 from fractions import Fraction
 

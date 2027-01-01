@@ -1,7 +1,7 @@
 """Direct rank-one QP for the shared split decision (CoCert, Corollary 4).
 
-Outputs are floating-point candidates. Only the caller's exact rational
-verification can authorize an answer. Inputs here are numerical, not strings.
+The solver proposes a floating-point candidate. The caller verifies the
+certificate with rational arithmetic.
 """
 
 from time import perf_counter

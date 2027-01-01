@@ -70,7 +70,7 @@ def latency_worker(pipe, method):
 
 
 ORIGINAL = full.threshold_residual
-# Keep a fifth randomization slot so the four reported engines run in the original order.
+# qp_highs reserves a slot in the seeded shuffle. Only backends in LABELS run.
 BACKENDS = ("socp", "qp_clarabel", "qp_highs", "lp_gurobi", "lp_highs")
 METHODS = tuple(f"{mode}/{backend}" for mode in ("screen", "bare") for backend in BACKENDS)
 WARM = dict(query_id="warm", A=[[3, 2], [4, 3]], B=[1, 1], C=[[2, 3], [3, 4]])

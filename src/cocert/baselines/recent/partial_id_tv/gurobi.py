@@ -1,4 +1,4 @@
-"""Author-backend conditional LP grid with incremental model updates."""
+"""Reuse a Gurobi LP model across a grid of candidate split totals."""
 
 from fractions import Fraction as F
 from types import SimpleNamespace
