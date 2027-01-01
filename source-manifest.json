@@ -387,7 +387,7 @@
     },
     {
       "file": "tests/test_vldb_publication.py",
-      "sha256": "7f5d7d386ba5d523968442b81640a87429ccb8a8bd4d26e38ffc50dbc12c06d7"
+      "sha256": "e69520140193eadad5985d98714cf35606d3252397a1d9086b5b60ebe0a4fd20"
     },
     {
       "file": "tests/test_vldb_rerun.py",

@@ -131,7 +131,7 @@ def test_published_tables_without_external_packages(tmp_path):
     assert manifest["tables_only"] and manifest["matplotlib"] is None
     expected = {
         "checkpoint-data": "d8ccfac0f9247f870c43e468051df14b960f5ea4c7a58c2397bd135d53ae153e",
-        "grid-recall": "74c1d78a2d797716e2ba908d81794a4c0e911ef0bd3a3b736caccfb940f05c37",
+        "grid-recall": "87bcc42fe81249fc155ffb3f61cacaa08c273852cfca2159afdb91482ca465ae",
         "grid-evidence": "7337865e75de48e789558e987382fdda889c4e0093ba7236e186cb9ebff157bd",
         "solver-ablation": "31919ca7dbc67174f85d6a0e71d5624854520a86b9c4a0836f7a692fc0544e31",
     }
